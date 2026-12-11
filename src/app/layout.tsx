@@ -17,7 +17,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="th">
-      <body className={inter.className}>
+      {/* suppressHydrationWarning: browser extension บางตัวแก้ attribute ของ <body> (เช่น style) ก่อน React โหลด */}
+      <body className={inter.className} suppressHydrationWarning>
         {children}
         <Script src="https://unpkg.com/@phosphor-icons/web" strategy="lazyOnload" />
       </body>

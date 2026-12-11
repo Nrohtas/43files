@@ -53,6 +53,7 @@ export default function AdminDashboard() {
     // HDC API Status State
     const [hdcApiStatus, setHdcApiStatus] = useState<HdcApiStatus | null>(null);
     const [loadingApiStatus, setLoadingApiStatus] = useState(true);
+    const [syncingHdc, setSyncingHdc] = useState(false);
 
     // Upload State
     const [uploadingHdc, setUploadingHdc] = useState(false);
@@ -184,6 +185,35 @@ export default function AdminDashboard() {
             }
         } catch (error) {
             console.error('Error deleting update:', error);
+        }
+    };
+
+    // Sync ข้อมูล HDC จาก MOPH Open Data ทันที (ปกติ sync อัตโนมัติวันละ 2 รอบ)
+    const handleSyncHdc = async () => {
+        if (!confirm('ดึงข้อมูล HDC จาก MOPH Open Data ตอนนี้เลยไหม?\n(ใช้เวลาประมาณ 10-60 วินาที)')) return;
+        setSyncingHdc(true);
+        try {
+            const token = localStorage.getItem('authToken');
+            const res = await fetch('/api/sync/hdc', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` },
+            });
+            const data = await res.json().catch(() => null);
+            if (res.status === 401) {
+                alert('สิทธิ์หมดอายุ กรุณาเข้าสู่ระบบใหม่');
+            } else if (data?.years) {
+                const lines = data.years.map((y: { year: string; ok: boolean; saved: number; h_y: number; h_n: number; error?: string }) =>
+                    y.ok ? `ปีงบ ${y.year}: บันทึก ${y.saved} แห่ง (ผ่านเกณฑ์เดือนล่าสุด ${y.h_y}, ยังไม่ผ่าน ${y.h_n})`
+                        : `ปีงบ ${y.year}: ไม่สำเร็จ — ${y.error}`);
+                alert(`${data.success ? '✅ Sync สำเร็จ' : '⚠️ Sync ไม่สำเร็จบางส่วน'}\n\n${lines.join('\n')}`);
+            } else {
+                alert(`❌ Sync ไม่สำเร็จ: ${data?.error || res.statusText}`);
+            }
+        } catch (error) {
+            alert(`❌ Sync ไม่สำเร็จ: ${error instanceof Error ? error.message : error}`);
+        } finally {
+            setSyncingHdc(false);
+            loadHdcApiStatus();
         }
     };
 
@@ -362,6 +392,28 @@ export default function AdminDashboard() {
                         <i className="ph-fill ph-clock" style={{ fontSize: '14px' }}></i>
                         อัปเดต: {hdcApiStatus?.latest.updateTime ? formatDate(hdcApiStatus.latest.updateTime) : '-'}
                     </span>
+                    <button
+                        onClick={handleSyncHdc}
+                        disabled={syncingHdc}
+                        title="ดึงข้อมูลจาก MOPH Open Data ทันที (ปกติดึงอัตโนมัติวันละ 2 รอบ)"
+                        style={{
+                            background: '#10B981',
+                            color: 'white',
+                            border: 'none',
+                            padding: '8px 16px',
+                            borderRadius: '8px',
+                            fontSize: '14px',
+                            fontWeight: 600,
+                            cursor: syncingHdc ? 'not-allowed' : 'pointer',
+                            opacity: syncingHdc ? 0.6 : 1,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px'
+                        }}
+                    >
+                        <i className={`ph-bold ${syncingHdc ? 'ph-spinner-gap ph-spin' : 'ph-arrows-clockwise'}`}></i>
+                        {syncingHdc ? 'Syncing...' : 'Sync now'}
+                    </button>
                 </h2>
 
                 {loadingApiStatus ? (

@@ -7,6 +7,7 @@ import Header from '@/components/Header';
 import NavBar from '@/components/NavBar';
 import CustomSelect from '@/components/CustomSelect';
 import Footer from './Footer';
+import DeadlineAlert from './DeadlineAlert';
 import { authenticatedFetch } from '@/utils/apiClient';
 import * as XLSX from 'xlsx';
 
@@ -23,7 +24,16 @@ interface Unit {
     amp_code?: string;
     amp_name?: string;
     months: (string | null)[];
+    /** วันที่ส่งรายเดือน (ตามลำดับ ต.ค.-ก.ย.) จาก hdc_send_log — null = ไม่มีบันทึก */
+    timing?: ({ s: 'ontime' | 'late'; d: string; late: number } | null)[] | null;
 }
+
+/** "2026-12-17" -> "17 ธ.ค. 69" */
+const thaiDate = (ymd: string) => {
+    const [y, m, d] = ymd.split('-').map(Number);
+    const months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+    return `${d} ${months[m - 1]} ${String(y + 543).slice(-2)}`;
+};
 
 interface Hostype {
     code: string;
@@ -187,9 +197,14 @@ export default function HDCReport() {
             const row: (string | number | null)[] = isAllDistricts
                 ? [unit.code, unit.name, unit.amp_name || '-']
                 : [unit.code, unit.name];
-            // Flatten months array
-            unit.months.forEach(m => {
-                row.push(m || '-'); // Use '-' for null values
+            // Flatten months array — ส่งช้าระบุจำนวนวันไว้ด้วย เพื่อใช้สรุปให้ผู้บริหาร
+            unit.months.forEach((m, idx) => {
+                const timing = unit.timing?.[idx];
+                if (m?.toUpperCase() === 'Y' && timing?.s === 'late') {
+                    row.push(`Y (ช้า ${timing.late} วัน: เข้า HDC ${thaiDate(timing.d)})`);
+                } else {
+                    row.push(m || '-'); // Use '-' for null values
+                }
             });
             return row;
         });
@@ -377,6 +392,9 @@ export default function HDCReport() {
                 </div>
             </div>
 
+            {/* Deadline warning (starts on the 10th, due on the 15th) */}
+            <DeadlineAlert district={selectedDistrict} hostype={selectedHostype} />
+
             {/* Stats Cards */}
             <div className="stats-row">
                 <div className="info-card report-card">
@@ -518,6 +536,18 @@ export default function HDCReport() {
                             <span style={{ fontWeight: 500 }}>ที่มา: รายงาน HDC</span>
                             <i className="ph-bold ph-arrow-square-out" style={{ fontSize: '12px' }}></i>
                         </a>
+                        {/* คำอธิบายไอคอน */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }} title="ตัดสินจากวันที่ HDC ประมวลผลพบข้อมูล: ภายในวันที่ 20 ของเดือนถัดไป = ตรงเวลา">
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                <i className="ph-fill ph-check-circle" style={{ color: '#10B981', fontSize: '14px' }}></i>ส่งแล้ว
+                            </span>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                <i className="ph-fill ph-clock-clockwise" style={{ color: '#EA580C', fontSize: '14px' }}></i>ส่งช้า
+                            </span>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                <i className="ph-fill ph-x-circle" style={{ color: '#EF4444', fontSize: '14px' }}></i>ยังไม่ส่ง
+                            </span>
+                        </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#16A34A', fontWeight: 600 }}>
                                 <i className="ph-fill ph-calendar-check" style={{ fontSize: '14px' }}></i>
@@ -662,6 +692,8 @@ export default function HDCReport() {
                                             {unit.months.map((status: string | null, idx: number) => {
                                                 // ถ้าเดือนยังไม่ถึง (idx >= cutoffIndex) ให้แสดง "-"
                                                 const isMonthNotYet = idx >= cutoffIndex;
+                                                // วันที่ส่งที่บันทึกไว้ — ส่งช้าจะคงเป็นสีส้มตลอด แม้ภายหลังส่งครบแล้ว
+                                                const timing = unit.timing?.[idx] ?? null;
 
                                                 return (
                                                     <td key={idx} className="text-center">
@@ -669,8 +701,20 @@ export default function HDCReport() {
                                                             <div style={{ color: '#94A3B8', fontSize: '20px', textAlign: 'center' }}>-</div>
                                                         ) : !status ? (
                                                             <div style={{ color: '#94A3B8', fontSize: '20px', textAlign: 'center' }}>-</div>
+                                                        ) : status.toUpperCase() === 'Y' && timing?.s === 'late' ? (
+                                                            <div
+                                                                className="status-icon late"
+                                                                title={`ส่งช้า: เข้า HDC ${thaiDate(timing.d)} (ช้าอย่างน้อย ${timing.late} วัน)`}
+                                                            >
+                                                                <i className="ph-fill ph-clock-clockwise"></i>
+                                                            </div>
                                                         ) : status.toUpperCase() === 'Y' ? (
-                                                            <div className="status-icon success"><i className="ph-fill ph-check-circle"></i></div>
+                                                            <div
+                                                                className="status-icon success"
+                                                                title={timing ? `ตรงเวลา: เข้า HDC ${thaiDate(timing.d)}` : 'ส่งแล้ว'}
+                                                            >
+                                                                <i className="ph-fill ph-check-circle"></i>
+                                                            </div>
                                                         ) : (
                                                             <div className="status-icon error"><i className="ph-fill ph-x-circle"></i></div>
                                                         )}

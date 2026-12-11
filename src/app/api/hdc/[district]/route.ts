@@ -4,6 +4,7 @@ import { RowDataPacket } from 'mysql2';
 
 import { verifyToken } from '@/lib/jwt';
 import { getCurrentFiscalYear } from '@/utils/fiscalYear';
+import { getSendTiming } from '@/lib/sendTiming';
 
 export async function GET(
     request: Request,
@@ -73,6 +74,8 @@ export async function GET(
 
     try {
         const [rows] = await pool.query<RowDataPacket[]>(sql, sqlParams);
+        // วันที่ส่ง (ตรงเวลา/ช้า) รายเดือน — มีเฉพาะเดือนที่ระบบเริ่มบันทึกแล้ว
+        const timingByHosp = await getSendTiming(String(year));
 
         const units = rows.map((row: any) => ({
             code: row.hospcode,
@@ -85,7 +88,8 @@ export async function GET(
                 row.month_13, row.month_14, row.month_15,
                 row.month_16, row.month_17, row.month_18,
                 row.month_19, row.month_20, row.month_21
-            ]
+            ],
+            timing: timingByHosp.get(String(row.hospcode)) ?? null,
         }));
 
         return NextResponse.json(units);

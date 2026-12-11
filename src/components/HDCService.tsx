@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import Image from 'next/image';
 import CustomSelect from './CustomSelect';
 import Footer from './Footer';
+import DeadlineAlert from './DeadlineAlert';
 import Link from 'next/link';
 import { authenticatedFetch } from '@/utils/apiClient';
 import * as XLSX from 'xlsx';
@@ -385,6 +386,9 @@ export default function HDCService() {
                     </div>
                 </div>
             </div>
+
+            {/* Deadline warning (starts on the 10th, due on the 15th) */}
+            <DeadlineAlert district={selectedDistrict} hostype={selectedHostype} />
 
             {/* Stats Cards */}
             <div className="stats-row">

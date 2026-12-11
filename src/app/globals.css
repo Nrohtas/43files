@@ -1260,3 +1260,8 @@ tbody .sticky-col-name {
         margin-top: 10px;
     }
 }
+/* ส่งแล้วแต่ช้า (หลังวันตัดสิน) — ใช้ในหน้า /hdc/report */
+.status-icon.late {
+    color: #EA580C;
+    background: #FFEDD5;
+}

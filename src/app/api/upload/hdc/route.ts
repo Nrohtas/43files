@@ -3,6 +3,7 @@ import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 import { pool } from '@/lib/db';
 import { verifyToken } from '@/lib/jwt';
+import { calculateHdcStatus } from '@/lib/hdcStatus';
 import * as XLSX from 'xlsx';
 import { RowDataPacket } from 'mysql2';
 
@@ -48,18 +49,7 @@ export async function POST(request: NextRequest) {
         });
 
         // 3. Define Logic for sentdata
-        const calculateStatus = (hostype: string | null, serviceVal: any) => {
-            const service = parseInt(serviceVal) || 0;
-            const type = parseInt(hostype || '0');
-
-            if ([13, 18, 21].includes(type)) return service > 99 ? 'Y' : 'N';
-            if ([5, 12].includes(type)) return service > 9999 ? 'Y' : 'N';
-            if (type === 8) return service > 499 ? 'Y' : 'N';
-            if (type === 11) return service > 499 ? 'Y' : 'N';
-            if (type === 7) return service > 4999 ? 'Y' : 'N';
-
-            return 'N';
-        };
+        const calculateStatus = calculateHdcStatus;
 
         // 4. Process Rows
         let successCount = 0;
