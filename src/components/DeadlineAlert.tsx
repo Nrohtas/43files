@@ -17,6 +17,13 @@ const THEME: Record<Exclude<DeadlinePhase, 'normal'> | 'complete', { bg: string;
 
 const LATE_COLOR = '#EA580C';
 
+// การ์ดในรายการ — วางแบบคอลัมน์ (columns) ให้เฉลี่ยความสูงเท่า ๆ กัน ไม่เหลือการ์ดเดี่ยวบรรทัดล่าง
+const CARD_STYLE: React.CSSProperties = {
+    background: 'white', borderRadius: '10px', padding: '12px 14px',
+    breakInside: 'avoid', display: 'inline-block', width: '100%',
+    marginBottom: '12px', boxSizing: 'border-box',
+};
+
 /** สีชื่อหน่วยตามสังกัด — ชุดเดียวกับหน้า /hdc/report (สธ. เขียว / อปท. ม่วง / อื่น ๆ สีปกติ) */
 const nameStyle = (u: MissingUnit): React.CSSProperties =>
     u.tag === 'อปท.' ? { color: '#7C3AED' }
@@ -185,9 +192,9 @@ export default function DeadlineAlert({ district, hostype }: { district?: string
             </div>
 
             {expanded && showList && (
-                <div style={{ marginTop: '16px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px' }}>
+                <div style={{ marginTop: '16px', columnWidth: '280px', columnGap: '12px' }}>
                     {lateCount > 0 && (
-                        <div style={{ background: 'white', borderRadius: '10px', padding: '12px 14px', border: `1px solid ${LATE_COLOR}` }}>
+                        <div style={{ ...CARD_STYLE, border: `1px solid ${LATE_COLOR}` }}>
                             <div style={{ fontWeight: 700, color: LATE_COLOR, marginBottom: '6px' }}>
                                 <i className="ph-bold ph-clock-clockwise" style={{ marginRight: '6px' }}></i>
                                 ส่งแล้วแต่ช้า ({lateCount})
@@ -204,7 +211,7 @@ export default function DeadlineAlert({ district, hostype }: { district?: string
                         </div>
                     )}
                     {byDistrict.map(g => (
-                        <div key={g.code} style={{ background: 'white', borderRadius: '10px', padding: '12px 14px', border: '1px solid #F3F4F6' }}>
+                        <div key={g.code} style={{ ...CARD_STYLE, border: '1px solid #F3F4F6' }}>
                             <div style={{ fontWeight: 700, color: '#2A3547', marginBottom: '6px' }}>
                                 อำเภอ{g.name || g.code} <span style={{ color: theme.color }}>({g.units.length})</span>
                             </div>
