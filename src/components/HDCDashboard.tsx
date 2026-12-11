@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import CustomSelect from './CustomSelect';
+import DeadlineAlert from './DeadlineAlert';
 
 import { authenticatedFetch } from '@/utils/apiClient';
 
@@ -218,6 +219,11 @@ export default function HDCDashboard() {
 
     return (
         <div className="dashboard-content hdc-page">
+            {/* Deadline warning ภาพรวมทั้งจังหวัด (แสดงตั้งแต่วันที่ 10) — Suspense เพราะอ่าน ?asof จาก URL */}
+            <Suspense fallback={null}>
+                <DeadlineAlert />
+            </Suspense>
+
             <div className="province-summary-card">
                 <div className="province-summary-header">
                     <h2>

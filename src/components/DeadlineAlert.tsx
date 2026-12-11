@@ -7,7 +7,9 @@ import { shortHospName } from '@/utils/hospName';
 import type { DeadlinePhase } from '@/utils/deadline';
 import { buildLineMessage, copyText, exportDeadlineExcel, groupByDistrict, missingTagText, lateText, type DeadlineStatus, type MissingUnit } from '@/utils/deadlineExport';
 
-const THEME: Record<Exclude<DeadlinePhase, 'normal'>, { bg: string; border: string; color: string; icon: string }> = {
+const THEME: Record<Exclude<DeadlinePhase, 'normal'> | 'complete', { bg: string; border: string; color: string; icon: string }> = {
+    // ส่งครบทุกหน่วยแล้ว (ไม่ว่าจะอยู่ช่วงไหนของเดือน)
+    complete: { bg: '#ECFDF5', border: '#10B981', color: '#047857', icon: 'ph-check-circle' },
     warning: { bg: '#FFFBEB', border: '#F59E0B', color: '#B45309', icon: 'ph-hourglass-medium' },
     due: { bg: '#FEF2F2', border: '#EF4444', color: '#B91C1C', icon: 'ph-alarm' },
     overdue: { bg: '#FEF2F2', border: '#DC2626', color: '#991B1B', icon: 'ph-warning-octagon' },
@@ -76,8 +78,9 @@ export default function DeadlineAlert({ district, hostype }: { district?: string
 
     if (!data || data.phase === 'normal' || data.total === 0) return null;
 
-    const theme = THEME[data.phase];
     const missingCount = data.missing.length;
+    const complete = missingCount === 0;
+    const theme = THEME[complete ? 'complete' : data.phase];
     const percent = Math.round((data.sent / data.total) * 100);
 
     let headline: string;
@@ -94,7 +97,7 @@ export default function DeadlineAlert({ district, hostype }: { district?: string
     const lateCount = lateUnits.length;
     const showList = missingCount > 0 || lateCount > 0;
     // วันที่ 16-20: ข้อมูลที่ส่งทันวันที่ 15 อาจยังไม่ขึ้น HDC (รอประมวลผล)
-    const awaitingProcessing = data.phase === 'overdue' && !!data.judgeDate && data.today <= data.judgeDate;
+    const awaitingProcessing = !complete && data.phase === 'overdue' && !!data.judgeDate && data.today <= data.judgeDate;
     const stale = !!data.stale;
 
     const handleCopy = async () => {
@@ -105,7 +108,7 @@ export default function DeadlineAlert({ district, hostype }: { district?: string
 
     return (
         <div
-            role="alert"
+            role={complete ? 'status' : 'alert'}
             style={{
                 background: theme.bg,
                 border: `1px solid ${theme.border}`,
@@ -120,7 +123,9 @@ export default function DeadlineAlert({ district, hostype }: { district?: string
                 <i className={`ph-fill ${theme.icon}`} style={{ fontSize: '32px' }}></i>
                 <div style={{ flex: '1 1 320px' }}>
                     <div style={{ fontSize: '18px', fontWeight: 700 }}>
-                        {headline}: ข้อมูลเดือน {data.dataMonthLabel} ต้องส่งภายใน {data.deadlineLabel}
+                        {complete
+                            ? <>ข้อมูลเดือน {data.dataMonthLabel} ส่งครบทุกหน่วยแล้ว</>
+                            : <>{headline}: ข้อมูลเดือน {data.dataMonthLabel} ต้องส่งภายใน {data.deadlineLabel}</>}
                     </div>
                     <div style={{ fontSize: '14px', marginTop: '4px', color: '#5A6A85' }}>
                         ส่งแล้ว <b style={{ color: '#059669' }}>{data.sent}</b> / {data.total} แห่ง ({percent}%)
