@@ -17,6 +17,12 @@ const THEME: Record<Exclude<DeadlinePhase, 'normal'> | 'complete', { bg: string;
 
 const LATE_COLOR = '#EA580C';
 
+/** สีชื่อหน่วยตามสังกัด — ชุดเดียวกับหน้า /hdc/report (สธ. เขียว / อปท. ม่วง / อื่น ๆ สีปกติ) */
+const nameStyle = (u: MissingUnit): React.CSSProperties =>
+    u.tag === 'อปท.' ? { color: '#7C3AED' }
+        : u.tag === null ? { color: '#059669' }
+            : {};
+
 /** ป้ายสังกัดท้ายชื่อหน่วย (อปท. ม่วง / สังกัดอื่น เทา) */
 function TagBadge({ unit }: { unit: MissingUnit }) {
     if (!unit.tag) return null;
@@ -29,8 +35,9 @@ function TagBadge({ unit }: { unit: MissingUnit }) {
                 borderRadius: '6px',
                 fontSize: '12px',
                 fontWeight: 700,
-                background: local ? '#EDE9FE' : '#F3F4F6',
-                color: local ? '#6D28D9' : '#4B5563',
+                // พื้นเข้ม ตัวขาว ให้เด่นจากพื้นขาวของรายชื่อ — ม่วงเดียวกับชื่อหน่วย อปท. ในหน้า /hdc/report
+                background: local ? '#7C3AED' : '#475569',
+                color: '#FFFFFF',
             }}
         >
             {unit.tag}
@@ -188,7 +195,7 @@ export default function DeadlineAlert({ district, hostype }: { district?: string
                             <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '14px', color: '#5A6A85' }}>
                                 {lateUnits.map(u => (
                                     <li key={u.code}>
-                                        <span title={u.name}>{u.code} {shortHospName(u.name)}</span>
+                                        <span title={u.name} style={nameStyle(u)}>{u.code} {shortHospName(u.name)}</span>
                                         <TagBadge unit={u} />
                                         <span style={{ color: LATE_COLOR }}> — {lateText(u)}</span>
                                     </li>
@@ -204,7 +211,7 @@ export default function DeadlineAlert({ district, hostype }: { district?: string
                             <ul style={{ margin: 0, paddingLeft: '18px', fontSize: '14px', color: '#5A6A85' }}>
                                 {g.units.map(u => (
                                     <li key={u.code}>
-                                        <span title={u.name}>{u.code} {shortHospName(u.name)}</span>
+                                        <span title={u.name} style={nameStyle(u)}>{u.code} {shortHospName(u.name)}</span>
                                         <TagBadge unit={u} />
                                         {u.result > 0 && <span style={{ color: '#8D99AE' }}> (มีข้อมูล {u.result.toLocaleString()} ครั้ง ยังไม่ถึงเกณฑ์)</span>}
                                     </li>
