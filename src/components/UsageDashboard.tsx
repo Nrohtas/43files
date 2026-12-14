@@ -128,10 +128,22 @@ export default function UsageDashboard() {
         return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
     }, [units]);
 
-    const hostypes = useMemo(
-        () => [...new Set(units.map(u => u.hostype_name).filter((v): v is string => !!v))].sort(),
-        [units]
-    );
+    // Affiliation options ordered สธ. (green) -> อปท. (purple) -> others, then by name.
+    const hostypes = useMemo(() => {
+        const rank = (hostype: string | null | undefined) => {
+            const colour = affColorOf(hostype);
+            return colour === AFF_GREEN ? 0 : colour === AFF_PURPLE ? 1 : 2;
+        };
+        const best = new Map<string, number>();
+        for (const u of units) {
+            if (!u.hostype_name) continue;
+            const r = rank(u.hostype);
+            best.set(u.hostype_name, Math.min(best.get(u.hostype_name) ?? 2, r));
+        }
+        return [...best.entries()]
+            .sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]))
+            .map(([name]) => name);
+    }, [units]);
 
     const shown = rows.filter(r =>
         (!district || r.amp_code === district) &&
