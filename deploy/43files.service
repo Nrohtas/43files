@@ -1,0 +1,36 @@
+# systemd unit for 43files (Next.js).
+# Install:  sudo cp 43files.service /etc/systemd/system/43files.service
+#           sudo systemctl daemon-reload && sudo systemctl enable --now 43files
+# Logs:     journalctl -u 43files -f
+#
+# Edit the 3 values marked CHANGE: user, project directory, and node path.
+
+[Unit]
+Description=43files dashboard (Next.js)
+After=network-online.target mysql.service mariadb.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# CHANGE: a non-root account that owns the project folder (e.g. create one: sudo useradd -r -m -s /usr/sbin/nologin app43)
+User=app43
+Group=app43
+# CHANGE: where you cloned the project (it must already be built with `npm run build`)
+WorkingDirectory=/opt/43files
+# Secrets live in this file (DB_*, JWT_SECRET, HDC_*). Keep it chmod 600, owned by root.
+EnvironmentFile=/etc/43files.env
+Environment=NODE_ENV=production
+# package.json "start" is `PORT=3003 next start`. CHANGE the node path if it is not /usr/bin
+# (check with `which npm`; with nvm use the full path of that user's npm).
+ExecStart=/usr/bin/npm start
+Restart=always
+RestartSec=5
+
+# Basic hardening (safe for a Next.js app that only reads its folder and talks to the network)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
