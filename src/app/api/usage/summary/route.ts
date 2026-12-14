@@ -25,7 +25,7 @@ export async function GET(request: Request) {
         LEFT JOIN ampur a ON ho.amp_code = a.amp_code
         LEFT JOIN hostype ht ON ho.hostype_new = ht.hostype_new
         LEFT JOIN plkgap_usage u ON u.hospcode = ho.hospcode
-        ORDER BY (u.last_active_at IS NULL), u.last_active_at DESC, ho.hospcode ASC
+        ORDER BY ho.amp_code ASC, ho.hospcode ASC
     `;
 
     try {
