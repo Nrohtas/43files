@@ -409,7 +409,7 @@ export default function OPPPService() {
                         <CustomSelect
                             value={selectedHostype || ''}
                             options={[
-                                { value: '', label: 'สังกัด: ทั้งหมด' },
+                                { value: '', label: 'ทุกสังกัด' },
                                 ...hostypes.map(h => ({ value: h.name, label: h.name }))
                             ]}
                             onChange={(val) => handleHostypeChange(val || null)}
