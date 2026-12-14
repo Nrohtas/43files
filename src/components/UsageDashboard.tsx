@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import * as XLSX from 'xlsx';
 import { affColorOf, AFF_GREEN, AFF_PURPLE } from '@/utils/affiliation';
+import { shortHostypeName } from '@/utils/hospName';
 import { cmpVersion, maxVersionOf, statusOf, type UsageStatus, type VersionStatus } from '@/lib/usageStatus';
 
 interface UsageUnit {
@@ -296,7 +297,7 @@ export default function UsageDashboard() {
                                             </td>
                                             <td style={td}>
                                                 {r.amp_name || '-'}
-                                                <div style={{ color: affColorOf(r.hostype) ?? '#94A3B8', fontSize: '12px' }}>{r.hostype_name || '-'}</div>
+                                                <div style={{ color: affColorOf(r.hostype) ?? '#94A3B8', fontSize: '12px' }} title={r.hostype_name || undefined}>{r.hostype_name ? shortHostypeName(r.hostype_name) : '-'}</div>
                                             </td>
                                             <td style={td}>
                                                 {r.lastActiveAt ? <>{relative(r.lastActiveAt, now)}<div style={{ color: '#94A3B8', fontSize: '12px' }}>{fmtDate(r.lastActiveAt)}</div></>
