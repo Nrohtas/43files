@@ -32,5 +32,8 @@ const adBody = await ad.json();
 assert.equal(adBody.viewerRole, 'admin');
 assert.equal(adBody.units[0].os, 'win32');
 assert.equal(adBody.units[0].pingCount, 7);
+const adm = await call(signToken({ username: 'a', role: 'administrator' }));
+assert.equal(adm.status, 200);
+assert.equal((await adm.json()).viewerRole, 'admin');
 console.log('usage roles OK');
 process.exit(0);

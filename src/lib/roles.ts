@@ -5,7 +5,7 @@ import { verifyToken } from '@/lib/jwt';
  * ค่า users.level ที่ถือเป็นแต่ละบทบาท — แก้ที่นี่ที่เดียว
  * หมายเหตุ: ค่าระดับผู้ดูแลจริงใน DB ยังไม่ได้ยืนยันจากโค้ด (ต้องตรวจสอบ)
  */
-export const ADMIN_LEVELS: readonly string[] = ['admin'];
+export const ADMIN_LEVELS: readonly string[] = ['administrator', 'admin'];
 export const EXECUTIVE_LEVELS: readonly string[] = ['executive'];
 
 export type Role = 'admin' | 'executive';
