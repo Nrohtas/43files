@@ -5,6 +5,11 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Image from 'next/image';
 
+// รายการหน้าในเมนู PLK Gap (เพิ่มหน้าใหม่ได้ที่นี่)
+const PLKGAP_ITEMS: { href: string; label: string; icon: string }[] = [
+    { href: '/plkgap/usage', label: 'การใช้งานหน่วยบริการ', icon: 'ph-duotone ph-chart-bar' },
+];
+
 export default function NavBar() {
     const pathname = usePathname();
     const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
@@ -126,6 +131,41 @@ export default function NavBar() {
                             <i className="ph-duotone ph-briefcase"></i>
                             Dashboard แฟ้ม Service
                         </Link>
+                    </div>
+                </div>
+                <div className="nav-item-dropdown">
+                    <button
+                        type="button"
+                        className={`nav-link-modern ${pathname.includes('/plkgap') ? 'active' : ''}`}
+                        onClick={(e) => toggleDropdown(e, 'plkgap')}
+                        aria-expanded={activeDropdown === 'plkgap'}
+                        aria-haspopup="true"
+                        style={{
+                            cursor: 'pointer',
+                            WebkitTapHighlightColor: 'transparent',
+                            touchAction: 'manipulation'
+                        }}
+                    >
+                        <Image src="/plkgap_logo.png" alt="PLK Gap Logo" width={24} height={24} style={{ objectFit: 'contain', borderRadius: '5px' }} />
+                        <span>PLK Gap</span>
+                        <i className="ph-bold ph-caret-down" style={{
+                            fontSize: '14px',
+                            marginLeft: '4px',
+                            opacity: 0.7,
+                            transition: 'transform 0.2s',
+                            transform: activeDropdown === 'plkgap' ? 'rotate(180deg)' : 'rotate(0deg)'
+                        }}></i>
+                    </button>
+                    <div
+                        className={`dropdown-menu ${activeDropdown === 'plkgap' ? 'show' : ''}`}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {PLKGAP_ITEMS.map(item => (
+                            <Link key={item.href} href={item.href} className={`dropdown-item ${pathname === item.href ? 'active' : ''}`} onClick={() => setActiveDropdown(null)}>
+                                <i className={item.icon}></i>
+                                {item.label}
+                            </Link>
+                        ))}
                     </div>
                 </div>
                 <Link href="/admin" className={`nav-link-modern ${pathname.includes('/admin') ? 'active' : ''}`}>

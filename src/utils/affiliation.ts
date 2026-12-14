@@ -16,3 +16,19 @@ export function affTagOf(hostypeName: string | null | undefined): AffTag | null 
     if (name.includes('อื่น')) return 'สังกัดอื่น';
     return null;
 }
+
+/**
+ * สีชื่อหน่วยตามสังกัด (รหัส hostype_new) — ชุดเดียวกับ /hdc/report, /oppp/report, /hdc/service:
+ * สธ. (05, 07, 08, 11, 18) เขียว / อปท. (21) ม่วง / อื่น ๆ สีปกติ
+ */
+export const AFF_GREEN_CODES = ['05', '07', '08', '11', '18', '5', '7', '8'];
+export const AFF_PURPLE_CODES = ['21'];
+export const AFF_GREEN = '#059669';
+export const AFF_PURPLE = '#7C3AED';
+
+export function affColorOf(hostype: string | number | null | undefined): string | null {
+    const code = hostype == null ? '' : String(hostype).trim();
+    if (AFF_GREEN_CODES.includes(code)) return AFF_GREEN;
+    if (AFF_PURPLE_CODES.includes(code)) return AFF_PURPLE;
+    return null;
+}
