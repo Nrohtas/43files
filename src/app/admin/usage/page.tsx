@@ -1,19 +1,6 @@
-import type { Metadata } from "next";
-import UsageDashboard from '@/components/UsageDashboard';
-import NavBar from '@/components/NavBar';
-import Header from '@/components/Header';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = {
-    title: "การใช้งาน PlkGap - 43 Files",
-    description: "สถานะการใช้งานโปรแกรม PlkGap ของหน่วยบริการ",
-};
-
-export default function UsagePage() {
-    return (
-        <main className="main-content">
-            <Header />
-            <NavBar />
-            <UsageDashboard />
-        </main>
-    );
+// หน้าเดิมย้ายไป /plkgap/usage
+export default function LegacyUsageRedirect() {
+    redirect('/plkgap/usage');
 }
