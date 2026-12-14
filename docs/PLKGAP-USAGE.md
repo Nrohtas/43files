@@ -1,6 +1,6 @@
 # การติดตามการใช้งาน PlkGap
 
-แดชบอร์ดผู้ดูแล `/admin/usage` แสดงว่าแต่ละหน่วยบริการเปิดใช้โปรแกรม PlkGap (เดสก์ท็อป) ครั้งล่าสุดเมื่อใด
+หน้า `/plkgap/usage` (เมนู PLK Gap; `/admin/usage` เดิม redirect มาที่นี่) แสดงว่าแต่ละหน่วยบริการเปิดใช้โปรแกรม PlkGap (เดสก์ท็อป) ครั้งล่าสุดเมื่อใด
 
 ## ข้อมูลที่รับ
 
@@ -42,17 +42,34 @@ Upsert ด้วย `ON DUPLICATE KEY UPDATE`: `first_seen_at` คงเดิ�
 
 ## แดชบอร์ด
 
+ทุกคนเปิดหน้า `/plkgap/usage` ได้โดยไม่ต้องล็อกอิน ถ้าล็อกอินเป็นผู้ดูแล/ผู้บริหาร หน้าจะใช้ `/api/usage/summary` (ข้อมูลเต็ม) ไม่เช่นนั้นใช้ `/api/usage/public`
+
+### มุมมองสาธารณะ `GET /api/usage/public`
+
+ไม่ต้องมี token, cache ฝั่งเซิร์ฟเวอร์ 60 วินาที ส่งเฉพาะฟิลด์ที่ระบุไว้ในโค้ด (allowlist) — คอลัมน์ใหม่ในตารางจะไม่หลุดออกไปเอง
+
+| ฟิลด์ | หมายเหตุ |
+|---|---|
+| `code`, `name`, `amp_code`, `amp_name`, `hostype`, `hostype_name`, `tag` | ข้อมูลหน่วยบริการ |
+| `status` | `active` (≤ 7 วัน) / `idle` (8-30 วัน) / `inactive` (> 30 วัน) / `never` คำนวณที่เซิร์ฟเวอร์ |
+| `lastActiveDate`, `lastImportDate` | วันที่ตามเวลาไทย `YYYY-MM-DD` ไม่มีเวลา |
+| `versionStatus` | `latest` / `outdated` / `null` — ไม่ส่งเลขเวอร์ชัน |
+
+ไม่ส่ง: เวลาละเอียด, เลขเวอร์ชัน, `os`, `ping_count`, `first_seen_at` (ทดสอบด้วย `npx tsx scripts/test-usage-public.mts`)
+
+### มุมมองผู้ดูแล `GET /api/usage/summary`
+
 `GET /api/usage/summary` (ต้องใช้ JWT จากการล็อกอิน) คืน `{ viewerRole, units }` โดย `units` คือทุกหน่วยบริการ join กับ `plkgap_usage` (ไม่มีแถว = ยังไม่เคยเชื่อมต่อ)
 
 ### บทบาทและสิทธิ์
 
 บทบาทอ่านจาก `users.level` ที่ฝังใน JWT (`role`) กำหนดค่าที่ถือเป็นแต่ละบทบาทที่เดียวใน `src/lib/roles.ts` (`ADMIN_LEVELS`, `EXECUTIVE_LEVELS`) และใช้ `requireRole()` ตรวจสิทธิ์ (ขณะนี้ใช้กับ route นี้เท่านั้น)
 
-| บทบาท | ค่า `users.level` | สิทธิ์ในหน้า /admin/usage |
+| บทบาท | ค่า `users.level` | สิทธิ์ใน `/api/usage/summary` |
 |---|---|---|
-| guest (token จาก `/api/auth/token`) | - | 403 เสมอ |
+| guest (token จาก `/api/auth/token`) | - | 403 เสมอ (หน้าเว็บจะแสดงมุมมองสาธารณะแทน) |
 | executive (ผู้บริหาร) | `executive` | ดูอย่างเดียว: การ์ดภาพรวม ตัวกรอง ตารางหลัก; ไม่มีส่งออก Excel; ไม่ได้รับ `os` / `pingCount` |
-| admin (ผู้ดูแลระบบ) | `admin` | ทุกอย่าง: ส่งออก Excel, คอลัมน์ `os` และ `ping_count` |
+| admin (ผู้ดูแลระบบ) | `administrator` หรือ `admin` | ทุกอย่าง: ส่งออก Excel, คอลัมน์ `os` และ `ping_count` |
 | level อื่น/ว่าง | - | 403 |
 
 **ยืนยันแล้ว:** ค่า `users.level` ของผู้ดูแลระบบในฐานข้อมูลคือ `administrator` (`ADMIN_LEVELS` รองรับทั้ง `administrator` และ `admin`) ถ้ามีค่าอื่นให้เพิ่มใน `ADMIN_LEVELS` ปุ่มซ่อนฝั่ง UI เป็นเพียงความสะดวก การจำกัดข้อมูลจริงทำที่ฝั่งเซิร์ฟเวอร์

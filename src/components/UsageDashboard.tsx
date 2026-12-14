@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import * as XLSX from 'xlsx';
 import { affColorOf, AFF_GREEN, AFF_PURPLE } from '@/utils/affiliation';
+import { cmpVersion, maxVersionOf, statusOf, type UsageStatus, type VersionStatus } from '@/lib/usageStatus';
 
 interface UsageUnit {
     code: string;
@@ -14,17 +14,23 @@ interface UsageUnit {
     hostype?: string | null;
     hostype_name: string | null;
     tag: 'อปท.' | 'สังกัดอื่น' | null;
-    lastActiveAt: string | null;
-    lastImportAt: string | null;
-    appVersion: string | null;
+    // มุมมองผู้ดูแล/ผู้บริหาร (/api/usage/summary)
+    lastActiveAt?: string | null;
+    lastImportAt?: string | null;
+    appVersion?: string | null;
     os?: string | null;
     pingCount?: number | null;
+    // มุมมองสาธารณะ (/api/usage/public): สถานะคำนวณจากเซิร์ฟเวอร์ วันที่ไม่มีเวลา ไม่มีเลขเวอร์ชัน
+    status?: UsageStatus;
+    lastActiveDate?: string | null;
+    lastImportDate?: string | null;
+    versionStatus?: VersionStatus | null;
 }
 
-type ViewerRole = 'admin' | 'executive';
-const ROLE_LABEL: Record<ViewerRole, string> = { admin: 'ผู้ดูแลระบบ', executive: 'ผู้บริหาร' };
+type ViewerRole = 'admin' | 'executive' | 'public';
+const ROLE_LABEL: Record<ViewerRole, string> = { admin: 'ผู้ดูแลระบบ', executive: 'ผู้บริหาร', public: 'มุมมองสาธารณะ' };
 
-type Status = 'active' | 'idle' | 'inactive' | 'never';
+type Status = UsageStatus;
 
 const STATUS_META: Record<Status, { label: string; color: string; bg: string }> = {
     active: { label: 'ใช้งานล่าสุด ≤ 7 วัน', color: '#10B981', bg: '#ECFDF5' },
@@ -33,17 +39,7 @@ const STATUS_META: Record<Status, { label: string; color: string; bg: string }> 
     never: { label: 'ยังไม่เคยเชื่อมต่อ', color: '#94A3B8', bg: '#F1F5F9' },
 };
 
-const DAY = 24 * 60 * 60 * 1000;
-
-function statusOf(iso: string | null, now: number): Status {
-    if (!iso) return 'never';
-    const days = (now - Date.parse(iso)) / DAY;
-    if (days <= 7) return 'active';
-    if (days <= 30) return 'idle';
-    return 'inactive';
-}
-
-function relative(iso: string | null, now: number): string {
+function relative(iso: string | null | undefined, now: number): string {
     if (!iso) return '-';
     const diff = now - Date.parse(iso);
     if (diff < 0 || diff < 60_000) return 'เมื่อสักครู่';
@@ -57,25 +53,31 @@ function relative(iso: string | null, now: number): string {
     return `${Math.floor(d / 365)} ปีที่แล้ว`;
 }
 
-function fmtDate(iso: string | null): string {
+function fmtDate(iso: string | null | undefined): string {
     if (!iso) return '-';
     const d = new Date(iso);
     if (isNaN(d.getTime())) return '-';
     return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
-/** เทียบเวอร์ชันแบบตัวเลขคั่นจุด (เช่น 2026.1211.0) */
-function cmpVersion(a: string, b: string): number {
-    const pa = a.split(/[.\-+]/), pb = b.split(/[.\-+]/);
-    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-        const x = parseInt(pa[i] ?? '0', 10), y = parseInt(pb[i] ?? '0', 10);
-        if (!isNaN(x) && !isNaN(y) && x !== y) return x - y;
-    }
-    return 0;
+/** 'YYYY-MM-DD' (วันที่ตามเวลาไทย) -> '14 ธ.ค. 2569' */
+function fmtDay(ymd: string): string {
+    const [y, m, d] = ymd.split('-').map(Number);
+    return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+/** 'YYYY-MM-DD' -> 'วันนี้' / 'เมื่อวาน' / 'N วันที่แล้ว' (นับตามวันที่ไทย) */
+function relativeDay(ymd: string, now: number): string {
+    const today = new Date(now + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const d = Math.round((Date.parse(today) - Date.parse(ymd)) / (24 * 60 * 60 * 1000));
+    if (d <= 0) return 'วันนี้';
+    if (d === 1) return 'เมื่อวาน';
+    if (d < 30) return `${d} วันที่แล้ว`;
+    if (d < 365) return `${Math.floor(d / 30)} เดือนที่แล้ว`;
+    return `${Math.floor(d / 365)} ปีที่แล้ว`;
 }
 
 export default function UsageDashboard() {
-    const router = useRouter();
     const [units, setUnits] = useState<UsageUnit[]>([]);
     const [viewerRole, setViewerRole] = useState<ViewerRole | null>(null);
     const [loading, setLoading] = useState(true);
@@ -86,39 +88,33 @@ export default function UsageDashboard() {
     const [now] = useState(() => Date.now());
 
     useEffect(() => {
-        const role = localStorage.getItem('userRole');
-        if (!role) {
-            router.push('/admin/login');
-            return;
-        }
-        const token = localStorage.getItem('authToken');
-        fetch('/api/usage/summary', { headers: { Authorization: `Bearer ${token}` } })
-            .then(async res => {
-                if (res.status === 403) {
-                    setError('บัญชีนี้ไม่มีสิทธิ์ดูหน้านี้');
-                    router.push('/admin/login');
+        // ผู้ดูแล/ผู้บริหารที่ล็อกอินแล้วได้ข้อมูลเต็ม คนอื่น (หรือ token หมดอายุ) ได้มุมมองสาธารณะ
+        const load = async () => {
+            const token = localStorage.getItem('authToken');
+            if (token && localStorage.getItem('userRole')) {
+                const res = await fetch('/api/usage/summary', { headers: { Authorization: `Bearer ${token}` } });
+                if (res.ok) {
+                    const body = await res.json();
+                    setUnits(body.units);
+                    setViewerRole(body.viewerRole === 'admin' ? 'admin' : 'executive');
                     return;
                 }
-                if (res.status === 401) {
-                    router.push('/admin/login');
-                    return;
-                }
-                if (!res.ok) throw new Error('load failed');
-                const body = await res.json();
-                setUnits(body.units);
-                setViewerRole(body.viewerRole === 'admin' ? 'admin' : 'executive');
-            })
+                if (res.status !== 401 && res.status !== 403) throw new Error('load failed');
+            }
+            const res = await fetch('/api/usage/public');
+            if (!res.ok) throw new Error('load failed');
+            const body = await res.json();
+            setUnits(body.units);
+            setViewerRole('public');
+        };
+        load()
             .catch(() => setError('โหลดข้อมูลไม่สำเร็จ'))
             .finally(() => setLoading(false));
-    }, [router]);
+    }, []);
 
-    const maxVersion = useMemo(() => {
-        let max: string | null = null;
-        for (const u of units) if (u.appVersion && (!max || cmpVersion(u.appVersion, max) > 0)) max = u.appVersion;
-        return max;
-    }, [units]);
+    const maxVersion = useMemo(() => maxVersionOf(units.map(u => u.appVersion)), [units]);
 
-    const rows = useMemo(() => units.map(u => ({ ...u, status: statusOf(u.lastActiveAt, now) })), [units, now]);
+    const rows = useMemo(() => units.map(u => ({ ...u, status: u.status ?? statusOf(u.lastActiveAt ?? null, now) })), [units, now]);
 
     const counts = useMemo(() => {
         const c: Record<Status, number> = { active: 0, idle: 0, inactive: 0, never: 0 };
@@ -142,9 +138,10 @@ export default function UsageDashboard() {
         (!hostype || r.hostype_name === hostype) &&
         (!statusFilter || r.status === statusFilter));
 
-    const outdated = (v: string | null) => !!v && !!maxVersion && cmpVersion(v, maxVersion) < 0;
+    const outdated = (v: string | null | undefined) => !!v && !!maxVersion && cmpVersion(v, maxVersion) < 0;
 
     const isAdmin = viewerRole === 'admin';
+    const isPublic = viewerRole === 'public';
 
     const exportExcel = () => {
         if (!isAdmin) return;
@@ -183,9 +180,15 @@ export default function UsageDashboard() {
                             </span>
                         )}
                     </h2>
-                    <Link href="/admin" style={{ color: '#64748B', fontSize: '14px', textDecoration: 'none' }}>
-                        <i className="ph-bold ph-arrow-left"></i> กลับหน้าผู้ดูแล
-                    </Link>
+                    {viewerRole && (isPublic ? (
+                        <Link href="/admin/login" style={{ color: '#64748B', fontSize: '14px', textDecoration: 'none' }}>
+                            <i className="ph-bold ph-sign-in"></i> ผู้ดูแลระบบเข้าสู่ระบบเพื่อดูรายละเอียด
+                        </Link>
+                    ) : (
+                        <Link href="/admin" style={{ color: '#64748B', fontSize: '14px', textDecoration: 'none' }}>
+                            <i className="ph-bold ph-arrow-left"></i> กลับหน้าผู้ดูแล
+                        </Link>
+                    ))}
                 </div>
 
                 {loading ? (
@@ -219,7 +222,7 @@ export default function UsageDashboard() {
                                 {hostypes.map(h => <option key={h} value={h}>{h}</option>)}
                             </select>
                             <span style={{ color: '#94A3B8', fontSize: '13px' }}>
-                                แสดง {shown.length} จาก {rows.length} หน่วย{maxVersion ? ` · เวอร์ชันล่าสุดที่พบ ${maxVersion}` : ''}
+                                แสดง {shown.length} จาก {rows.length} หน่วย{!isPublic && maxVersion ? ` · เวอร์ชันล่าสุดที่พบ ${maxVersion}` : ''}
                             </span>
                             {isAdmin && <button type="button" onClick={exportExcel} style={{ ...selectStyle, marginLeft: 'auto', cursor: 'pointer', color: '#059669', borderColor: '#A7F3D0' }}>
                                 <i className="ph-bold ph-file-xls"></i> ส่งออก Excel
@@ -263,13 +266,21 @@ export default function UsageDashboard() {
                                                 <div style={{ color: affColorOf(r.hostype) ?? '#94A3B8', fontSize: '12px' }}>{r.hostype_name || '-'}</div>
                                             </td>
                                             <td style={td}>
-                                                {r.lastActiveAt ? <>{relative(r.lastActiveAt, now)}<div style={{ color: '#94A3B8', fontSize: '12px' }}>{fmtDate(r.lastActiveAt)}</div></> : <span style={{ color: '#94A3B8' }}>ยังไม่เคยเชื่อมต่อ</span>}
+                                                {r.lastActiveAt ? <>{relative(r.lastActiveAt, now)}<div style={{ color: '#94A3B8', fontSize: '12px' }}>{fmtDate(r.lastActiveAt)}</div></>
+                                                    : r.lastActiveDate ? <>{relativeDay(r.lastActiveDate, now)}<div style={{ color: '#94A3B8', fontSize: '12px' }}>{fmtDay(r.lastActiveDate)}</div></>
+                                                    : <span style={{ color: '#94A3B8' }}>ยังไม่เคยเชื่อมต่อ</span>}
                                             </td>
                                             <td style={td}>
-                                                {r.lastImportAt ? <>{relative(r.lastImportAt, now)}<div style={{ color: '#94A3B8', fontSize: '12px' }}>{fmtDate(r.lastImportAt)}</div></> : '-'}
+                                                {r.lastImportAt ? <>{relative(r.lastImportAt, now)}<div style={{ color: '#94A3B8', fontSize: '12px' }}>{fmtDate(r.lastImportAt)}</div></>
+                                                    : r.lastImportDate ? <>{relativeDay(r.lastImportDate, now)}<div style={{ color: '#94A3B8', fontSize: '12px' }}>{fmtDay(r.lastImportDate)}</div></>
+                                                    : '-'}
                                             </td>
                                             <td style={td}>
-                                                {r.appVersion ? (
+                                                {isPublic ? (
+                                                    r.versionStatus === 'outdated'
+                                                        ? <span style={{ background: '#FEF3C7', color: '#D97706', padding: '2px 10px', borderRadius: '20px', fontWeight: 600 }}>ไม่ล่าสุด</span>
+                                                        : r.versionStatus === 'latest' ? <span style={{ color: '#059669', fontWeight: 600 }}>ล่าสุด</span> : '-'
+                                                ) : r.appVersion ? (
                                                     <span style={outdated(r.appVersion) ? { background: '#FEF3C7', color: '#D97706', padding: '2px 10px', borderRadius: '20px', fontWeight: 600 } : undefined}
                                                         title={outdated(r.appVersion) ? 'เวอร์ชันเก่ากว่าล่าสุดที่พบ' : undefined}>
                                                         {r.appVersion}
