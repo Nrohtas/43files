@@ -234,7 +234,7 @@ export default function UsageDashboard() {
                                 แสดง {shown.length} จาก {rows.length} หน่วย{!isPublic && maxVersion ? ` · เวอร์ชันล่าสุดที่พบ ${maxVersion}` : ''}
                             </span>
                             {viewerRole && <button type="button" onClick={exportExcel} disabled={shown.length === 0} style={{ ...selectStyle, marginLeft: 'auto', cursor: 'pointer', color: '#059669', borderColor: '#A7F3D0' }}>
-                                <i className="ph-bold ph-file-xls"></i> ส่งออก Excel
+                                <i className="ph-bold ph-file-xls"></i> Export Excel
                             </button>}
                         </div>
 
