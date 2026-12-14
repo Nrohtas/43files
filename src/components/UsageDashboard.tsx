@@ -84,7 +84,10 @@ export default function UsageDashboard() {
     const [error, setError] = useState('');
     const [district, setDistrict] = useState('');
     const [hostype, setHostype] = useState('');
-    const [statusFilter, setStatusFilter] = useState<Status | ''>('');
+    // เลือกได้หลายสถานะ (ไม่เลือกเลย = แสดงทุกสถานะ)
+    const [statusFilter, setStatusFilter] = useState<Status[]>([]);
+    const toggleStatus = (s: Status) =>
+        setStatusFilter(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
     const [now] = useState(() => Date.now());
 
     useEffect(() => {
@@ -116,11 +119,16 @@ export default function UsageDashboard() {
 
     const rows = useMemo(() => units.map(u => ({ ...u, status: u.status ?? statusOf(u.lastActiveAt ?? null, now) })), [units, now]);
 
+    // ตัวเลขบนการ์ดนับตามอำเภอ/สังกัดที่เลือก
+    const inScope = useMemo(() => rows.filter(r =>
+        (!district || r.amp_code === district) &&
+        (!hostype || r.hostype_name === hostype)), [rows, district, hostype]);
+
     const counts = useMemo(() => {
         const c: Record<Status, number> = { active: 0, idle: 0, inactive: 0, never: 0 };
-        rows.forEach(r => { c[r.status]++; });
+        inScope.forEach(r => { c[r.status]++; });
         return c;
-    }, [rows]);
+    }, [inScope]);
 
     const districts = useMemo(() => {
         const m = new Map<string, string>();
@@ -145,10 +153,7 @@ export default function UsageDashboard() {
             .map(([name]) => name);
     }, [units]);
 
-    const shown = rows.filter(r =>
-        (!district || r.amp_code === district) &&
-        (!hostype || r.hostype_name === hostype) &&
-        (!statusFilter || r.status === statusFilter));
+    const shown = inScope.filter(r => statusFilter.length === 0 || statusFilter.includes(r.status));
 
     const outdated = (v: string | null | undefined) => !!v && !!maxVersion && cmpVersion(v, maxVersion) < 0;
 
@@ -217,17 +222,21 @@ export default function UsageDashboard() {
                 ) : (
                     <>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '8px', marginBottom: '16px' }}>
-                            {(Object.keys(STATUS_META) as Status[]).map(s => (
-                                <button key={s} type="button" onClick={() => setStatusFilter(statusFilter === s ? '' : s)}
+                            {(Object.keys(STATUS_META) as Status[]).map(s => {
+                                const on = statusFilter.includes(s);
+                                return (
+                                <button key={s} type="button" role="checkbox" aria-checked={on} onClick={() => toggleStatus(s)}
                                     style={{
                                         display: 'flex', alignItems: 'center', gap: '10px',
                                         textAlign: 'left', cursor: 'pointer', padding: '10px 14px', borderRadius: '12px',
-                                        background: STATUS_META[s].bg, border: statusFilter === s ? `2px solid ${STATUS_META[s].color}` : '2px solid transparent'
+                                        background: STATUS_META[s].bg, border: on ? `2px solid ${STATUS_META[s].color}` : '2px solid transparent'
                                     }}>
+                                    <i className={on ? 'ph-fill ph-check-square' : 'ph ph-square'} style={{ fontSize: '20px', color: on ? STATUS_META[s].color : '#94A3B8' }}></i>
                                     <div style={{ fontSize: '24px', fontWeight: 700, lineHeight: 1, color: STATUS_META[s].color }}>{counts[s]}</div>
                                     <div style={{ fontSize: '13px', color: '#475569', lineHeight: 1.3 }}>{STATUS_META[s].label}</div>
                                 </button>
-                            ))}
+                                );
+                            })}
                         </div>
 
                         <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -239,6 +248,12 @@ export default function UsageDashboard() {
                                 <option value="">ทุกสังกัด</option>
                                 {hostypes.map(h => <option key={h} value={h}>{h}</option>)}
                             </select>
+                            {(statusFilter.length > 0 || district || hostype) && (
+                                <button type="button" onClick={() => { setStatusFilter([]); setDistrict(''); setHostype(''); }}
+                                    style={{ background: 'none', border: 'none', color: '#3B82F6', fontSize: '13px', cursor: 'pointer', padding: 0 }}>
+                                    <i className="ph-bold ph-x"></i> ล้างตัวกรอง
+                                </button>
+                            )}
                             <span style={{ color: '#94A3B8', fontSize: '13px' }}>
                                 แสดง {shown.length} จาก {rows.length} หน่วย{!isPublic && maxVersion ? ` · เวอร์ชันล่าสุดที่พบ ${maxVersion}` : ''}
                             </span>
