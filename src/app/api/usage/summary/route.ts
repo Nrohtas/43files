@@ -14,6 +14,11 @@ export async function GET(request: Request) {
     if (!decoded) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    // Admin only: login tokens carry `username`; guest tokens (/api/auth/token) do not and have role 'guest'
+    const claims = decoded as { username?: unknown; role?: unknown };
+    if (typeof claims.username !== 'string' || !claims.username || claims.role === 'guest') {
+        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+    }
 
     const iso = (c: string) => `DATE_FORMAT(u.${c}, '%Y-%m-%dT%H:%i:%sZ')`;
     const sql = `

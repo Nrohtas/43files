@@ -87,6 +87,11 @@ export default function UsageDashboard() {
         const token = localStorage.getItem('authToken');
         fetch('/api/usage/summary', { headers: { Authorization: `Bearer ${token}` } })
             .then(async res => {
+                if (res.status === 403) {
+                    setError('ต้องเข้าสู่ระบบแอดมิน');
+                    router.push('/admin/login');
+                    return;
+                }
                 if (res.status === 401) {
                     router.push('/admin/login');
                     return;
