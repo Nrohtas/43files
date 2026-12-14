@@ -9,7 +9,7 @@ import Image from 'next/image';
 // external: ลิงก์นอกเว็บ เปิดแท็บใหม่
 const PLKGAP_ITEMS: { href: string; label: string; icon: string; external?: boolean }[] = [
     { href: '/plkgap/usage', label: 'การใช้งานหน่วยบริการ', icon: 'ph-duotone ph-chart-bar' },
-    { href: 'https://moph.link/plkgapsetup', label: 'ดาวน์โหลด PlkGap', icon: 'ph-duotone ph-download-simple', external: true },
+    { href: 'https://moph.link/plkgapsetup', label: 'Download PLK Gap', icon: 'ph-duotone ph-download-simple', external: true },
 ];
 
 export default function NavBar() {
