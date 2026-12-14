@@ -15,8 +15,12 @@ interface UsageUnit {
     lastActiveAt: string | null;
     lastImportAt: string | null;
     appVersion: string | null;
-    os: string | null;
+    os?: string | null;
+    pingCount?: number | null;
 }
+
+type ViewerRole = 'admin' | 'executive';
+const ROLE_LABEL: Record<ViewerRole, string> = { admin: 'ผู้ดูแลระบบ', executive: 'ผู้บริหาร' };
 
 type Status = 'active' | 'idle' | 'inactive' | 'never';
 
@@ -71,6 +75,7 @@ function cmpVersion(a: string, b: string): number {
 export default function UsageDashboard() {
     const router = useRouter();
     const [units, setUnits] = useState<UsageUnit[]>([]);
+    const [viewerRole, setViewerRole] = useState<ViewerRole | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [district, setDistrict] = useState('');
@@ -88,7 +93,7 @@ export default function UsageDashboard() {
         fetch('/api/usage/summary', { headers: { Authorization: `Bearer ${token}` } })
             .then(async res => {
                 if (res.status === 403) {
-                    setError('ต้องเข้าสู่ระบบแอดมิน');
+                    setError('บัญชีนี้ไม่มีสิทธิ์ดูหน้านี้');
                     router.push('/admin/login');
                     return;
                 }
@@ -97,7 +102,9 @@ export default function UsageDashboard() {
                     return;
                 }
                 if (!res.ok) throw new Error('load failed');
-                setUnits(await res.json());
+                const body = await res.json();
+                setUnits(body.units);
+                setViewerRole(body.viewerRole === 'admin' ? 'admin' : 'executive');
             })
             .catch(() => setError('โหลดข้อมูลไม่สำเร็จ'))
             .finally(() => setLoading(false));
@@ -135,7 +142,10 @@ export default function UsageDashboard() {
 
     const outdated = (v: string | null) => !!v && !!maxVersion && cmpVersion(v, maxVersion) < 0;
 
+    const isAdmin = viewerRole === 'admin';
+
     const exportExcel = () => {
+        if (!isAdmin) return;
         const data = shown.map(r => ({
             'รหัสหน่วย': r.code,
             'หน่วยบริการ': r.name,
@@ -145,6 +155,7 @@ export default function UsageDashboard() {
             'นำเข้าล่าสุด': r.lastImportAt ? fmtDate(r.lastImportAt) : '',
             'เวอร์ชัน': r.appVersion || '',
             'ระบบปฏิบัติการ': r.os || '',
+            'จำนวนครั้งที่ส่งสัญญาณ': r.pingCount ?? '',
             'สถานะ': STATUS_META[r.status].label,
         }));
         const ws = XLSX.utils.json_to_sheet(data);
@@ -164,6 +175,11 @@ export default function UsageDashboard() {
                     <h2 style={{ fontSize: '22px', fontWeight: 700, color: '#1E293B', display: 'flex', alignItems: 'center', gap: '12px', margin: 0 }}>
                         <i className="ph-fill ph-desktop" style={{ color: '#3B82F6', fontSize: '28px' }}></i>
                         การใช้งานโปรแกรม PlkGap
+                        {viewerRole && (
+                            <span style={{ fontSize: '12px', fontWeight: 600, padding: '3px 12px', borderRadius: '20px', background: isAdmin ? '#EEF2FF' : '#F1F5F9', color: isAdmin ? '#6366F1' : '#64748B' }}>
+                                {ROLE_LABEL[viewerRole]}
+                            </span>
+                        )}
                     </h2>
                     <Link href="/admin" style={{ color: '#64748B', fontSize: '14px', textDecoration: 'none' }}>
                         <i className="ph-bold ph-arrow-left"></i> กลับหน้าผู้ดูแล
@@ -203,9 +219,9 @@ export default function UsageDashboard() {
                             <span style={{ color: '#94A3B8', fontSize: '13px' }}>
                                 แสดง {shown.length} จาก {rows.length} หน่วย{maxVersion ? ` · เวอร์ชันล่าสุดที่พบ ${maxVersion}` : ''}
                             </span>
-                            <button type="button" onClick={exportExcel} style={{ ...selectStyle, marginLeft: 'auto', cursor: 'pointer', color: '#059669', borderColor: '#A7F3D0' }}>
+                            {isAdmin && <button type="button" onClick={exportExcel} style={{ ...selectStyle, marginLeft: 'auto', cursor: 'pointer', color: '#059669', borderColor: '#A7F3D0' }}>
                                 <i className="ph-bold ph-file-xls"></i> ส่งออก Excel
-                            </button>
+                            </button>}
                         </div>
 
                         <div style={{ background: '#fff', borderRadius: '16px', border: '1px solid #F1F5F9', overflow: 'auto' }}>
@@ -218,6 +234,8 @@ export default function UsageDashboard() {
                                         <th style={th}>ใช้งานล่าสุด</th>
                                         <th style={th}>นำเข้าล่าสุด</th>
                                         <th style={th}>เวอร์ชัน</th>
+                                        {isAdmin && <th style={th}>ระบบปฏิบัติการ</th>}
+                                        {isAdmin && <th style={th}>จำนวน ping</th>}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -249,10 +267,12 @@ export default function UsageDashboard() {
                                                     </span>
                                                 ) : '-'}
                                             </td>
+                                            {isAdmin && <td style={td}>{r.os || '-'}</td>}
+                                            {isAdmin && <td style={td}>{r.pingCount ?? '-'}</td>}
                                         </tr>
                                     ))}
                                     {shown.length === 0 && (
-                                        <tr><td colSpan={6} style={{ ...td, textAlign: 'center', color: '#94A3B8', padding: '40px' }}>ไม่พบข้อมูล</td></tr>
+                                        <tr><td colSpan={isAdmin ? 8 : 6} style={{ ...td, textAlign: 'center', color: '#94A3B8', padding: '40px' }}>ไม่พบข้อมูล</td></tr>
                                     )}
                                 </tbody>
                             </table>

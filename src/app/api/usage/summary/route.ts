@@ -1,24 +1,16 @@
 import { NextResponse } from 'next/server';
 import { RowDataPacket } from 'mysql2';
 import { pool } from '@/lib/db';
-import { verifyToken } from '@/lib/jwt';
+import { requireRole } from '@/lib/roles';
 import { ensureUsageTable } from '@/lib/plkgapUsage';
 import { affTagOf } from '@/utils/affiliation';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
-    const authHeader = request.headers.get('Authorization');
-    const token = authHeader?.split(' ')[1];
-    const decoded = token ? verifyToken(token) : null;
-    if (!decoded) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    // Admin only: login tokens carry `username`; guest tokens (/api/auth/token) do not and have role 'guest'
-    const claims = decoded as { username?: unknown; role?: unknown };
-    if (typeof claims.username !== 'string' || !claims.username || claims.role === 'guest') {
-        return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
+    const auth = requireRole(request, ['admin', 'executive']);
+    if (!auth.ok) return auth.response;
+    const isAdmin = auth.role === 'admin';
 
     const iso = (c: string) => `DATE_FORMAT(u.${c}, '%Y-%m-%dT%H:%i:%sZ')`;
     const sql = `
@@ -39,7 +31,7 @@ export async function GET(request: Request) {
     try {
         await ensureUsageTable();
         const [rows] = await pool.query<RowDataPacket[]>(sql);
-        return NextResponse.json(rows.map((r) => ({
+        const units = rows.map((r) => ({
             code: r.hospcode,
             name: r.hospname,
             amp_code: r.amp_code,
@@ -51,9 +43,10 @@ export async function GET(request: Request) {
             lastImportAt: r.last_import_at,
             firstSeenAt: r.first_seen_at,
             appVersion: r.app_version,
-            os: r.os,
-            pingCount: r.ping_count
-        })));
+            // os / pingCount เฉพาะผู้ดูแลระบบ
+            ...(isAdmin ? { os: r.os, pingCount: r.ping_count } : {})
+        }));
+        return NextResponse.json({ viewerRole: auth.role, units });
     } catch (error) {
         console.error('Error executing query:', error);
         return NextResponse.json({ error: 'Database error' }, { status: 500 });
