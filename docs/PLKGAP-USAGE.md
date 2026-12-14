@@ -68,8 +68,10 @@ Upsert ด้วย `ON DUPLICATE KEY UPDATE`: `first_seen_at` คงเดิ�
 | บทบาท | ค่า `users.level` | สิทธิ์ใน `/api/usage/summary` |
 |---|---|---|
 | guest (token จาก `/api/auth/token`) | - | 403 เสมอ (หน้าเว็บจะแสดงมุมมองสาธารณะแทน) |
-| executive (ผู้บริหาร) | `executive` | ดูอย่างเดียว: การ์ดภาพรวม ตัวกรอง ตารางหลัก; ไม่มีส่งออก Excel; ไม่ได้รับ `os` / `pingCount` |
+| executive (ผู้บริหาร) | `executive` | การ์ดภาพรวม ตัวกรอง ตารางหลัก ส่งออก Excel (ไม่มีคอลัมน์ `os` / `pingCount`); ไม่ได้รับ `os` / `pingCount` |
 | admin (ผู้ดูแลระบบ) | `administrator` หรือ `admin` | ทุกอย่าง: ส่งออก Excel, คอลัมน์ `os` และ `ping_count` |
+
+ปุ่มส่งออก Excel แสดงทุกมุมมอง (รวมสาธารณะ) แต่ส่งออกเฉพาะข้อมูลที่มุมมองนั้นได้รับจาก API อยู่แล้ว
 | level อื่น/ว่าง | - | 403 |
 
 **ยืนยันแล้ว:** ค่า `users.level` ของผู้ดูแลระบบในฐานข้อมูลคือ `administrator` (`ADMIN_LEVELS` รองรับทั้ง `administrator` และ `admin`) ถ้ามีค่าอื่นให้เพิ่มใน `ADMIN_LEVELS` ปุ่มซ่อนฝั่ง UI เป็นเพียงความสะดวก การจำกัดข้อมูลจริงทำที่ฝั่งเซิร์ฟเวอร์

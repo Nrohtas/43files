@@ -143,21 +143,30 @@ export default function UsageDashboard() {
     const isAdmin = viewerRole === 'admin';
     const isPublic = viewerRole === 'public';
 
+    // ทุกบทบาทส่งออกได้ แต่ส่งออกเฉพาะข้อมูลที่บทบาทนั้นได้รับจาก API อยู่แล้ว
     const exportExcel = () => {
-        if (!isAdmin) return;
         const data = shown.map(r => ({
             'รหัสหน่วย': r.code,
             'หน่วยบริการ': r.name,
             'อำเภอ': r.amp_name || '',
             'สังกัด': r.hostype_name || '',
-            'ใช้งานล่าสุด': r.lastActiveAt ? fmtDate(r.lastActiveAt) : '',
-            'นำเข้าล่าสุด': r.lastImportAt ? fmtDate(r.lastImportAt) : '',
-            'เวอร์ชัน': r.appVersion || '',
-            'ระบบปฏิบัติการ': r.os || '',
-            'จำนวนครั้งที่ส่งสัญญาณ': r.pingCount ?? '',
             'สถานะ': STATUS_META[r.status].label,
+            ...(isPublic ? {
+                'ใช้งานล่าสุด': r.lastActiveDate ? fmtDay(r.lastActiveDate) : '',
+                'นำเข้าล่าสุด': r.lastImportDate ? fmtDay(r.lastImportDate) : '',
+                'เวอร์ชัน': r.versionStatus === 'latest' ? 'ล่าสุด' : r.versionStatus === 'outdated' ? 'ไม่ล่าสุด' : '',
+            } : {
+                'ใช้งานล่าสุด': r.lastActiveAt ? fmtDate(r.lastActiveAt) : '',
+                'นำเข้าล่าสุด': r.lastImportAt ? fmtDate(r.lastImportAt) : '',
+                'เวอร์ชัน': r.appVersion || '',
+            }),
+            ...(isAdmin ? {
+                'ระบบปฏิบัติการ': r.os || '',
+                'จำนวนครั้งที่ส่งสัญญาณ': r.pingCount ?? '',
+            } : {}),
         }));
         const ws = XLSX.utils.json_to_sheet(data);
+        ws['!cols'] = [{ wch: 10 }, { wch: 35 }, { wch: 18 }, { wch: 25 }, { wch: 22 }, { wch: 20 }, { wch: 20 }, { wch: 14 }, ...(isAdmin ? [{ wch: 14 }, { wch: 20 }] : [])];
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'PlkGap');
         XLSX.writeFile(wb, `plkgap-usage-${new Date().toISOString().slice(0, 10)}.xlsx`);
@@ -224,7 +233,7 @@ export default function UsageDashboard() {
                             <span style={{ color: '#94A3B8', fontSize: '13px' }}>
                                 แสดง {shown.length} จาก {rows.length} หน่วย{!isPublic && maxVersion ? ` · เวอร์ชันล่าสุดที่พบ ${maxVersion}` : ''}
                             </span>
-                            {isAdmin && <button type="button" onClick={exportExcel} style={{ ...selectStyle, marginLeft: 'auto', cursor: 'pointer', color: '#059669', borderColor: '#A7F3D0' }}>
+                            {viewerRole && <button type="button" onClick={exportExcel} disabled={shown.length === 0} style={{ ...selectStyle, marginLeft: 'auto', cursor: 'pointer', color: '#059669', borderColor: '#A7F3D0' }}>
                                 <i className="ph-bold ph-file-xls"></i> ส่งออก Excel
                             </button>}
                         </div>
