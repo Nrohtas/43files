@@ -6,8 +6,10 @@ import { usePathname } from 'next/navigation';
 import Image from 'next/image';
 
 // รายการหน้าในเมนู PLK Gap (เพิ่มหน้าใหม่ได้ที่นี่)
-const PLKGAP_ITEMS: { href: string; label: string; icon: string }[] = [
+// external: ลิงก์นอกเว็บ เปิดแท็บใหม่
+const PLKGAP_ITEMS: { href: string; label: string; icon: string; external?: boolean }[] = [
     { href: '/plkgap/usage', label: 'การใช้งานหน่วยบริการ', icon: 'ph-duotone ph-chart-bar' },
+    { href: 'https://moph.link/plkgapsetup', label: 'ดาวน์โหลด PlkGap', icon: 'ph-duotone ph-download-simple', external: true },
 ];
 
 export default function NavBar() {
@@ -160,7 +162,12 @@ export default function NavBar() {
                         className={`dropdown-menu ${activeDropdown === 'plkgap' ? 'show' : ''}`}
                         onClick={(e) => e.stopPropagation()}
                     >
-                        {PLKGAP_ITEMS.map(item => (
+                        {PLKGAP_ITEMS.map(item => item.external ? (
+                            <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer" className="dropdown-item" onClick={() => setActiveDropdown(null)}>
+                                <i className={item.icon}></i>
+                                {item.label}
+                            </a>
+                        ) : (
                             <Link key={item.href} href={item.href} className={`dropdown-item ${pathname === item.href ? 'active' : ''}`} onClick={() => setActiveDropdown(null)}>
                                 <i className={item.icon}></i>
                                 {item.label}
