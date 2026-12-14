@@ -51,7 +51,7 @@ Upsert ด้วย `ON DUPLICATE KEY UPDATE`: `first_seen_at` คงเดิ�
 | ฟิลด์ | หมายเหตุ |
 |---|---|
 | `code`, `name`, `amp_code`, `amp_name`, `hostype`, `hostype_name`, `tag` | ข้อมูลหน่วยบริการ |
-| `status` | `active` (≤ 7 วัน) / `idle` (8-30 วัน) / `inactive` (> 30 วัน) / `never` คำนวณที่เซิร์ฟเวอร์ |
+| `status` | `active` (ใช้วันนี้ ตามวันที่ไทย) / `idle` (1-7 วันก่อน) / `inactive` (> 7 วัน) / `never` คำนวณที่เซิร์ฟเวอร์ (`src/lib/usageStatus.ts`) |
 | `lastActiveDate`, `lastImportDate` | วันที่ตามเวลาไทย `YYYY-MM-DD` ไม่มีเวลา |
 | `versionStatus` | `latest` / `outdated` / `null` — ไม่ส่งเลขเวอร์ชัน |
 

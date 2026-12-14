@@ -7,9 +7,9 @@ const now = Date.now();
 const isoAgo = (days: number) => new Date(now - days * 86_400_000).toISOString().replace(/\.\d{3}Z$/, 'Z');
 const base = { amp_code: '6501', amp_name: 'เมือง', hostype_new: '05', hostype_name: 'รพช.', first_seen_at: isoAgo(100), os: 'win32', ping_count: 9 };
 const rows = [
-    { ...base, hospcode: '00001', hospname: 'A', last_active_at: isoAgo(1), last_import_at: isoAgo(2), app_version: '2026.1211.0' },
-    { ...base, hospcode: '00002', hospname: 'B', last_active_at: isoAgo(10), last_import_at: null, app_version: '2026.1101.0' },
-    { ...base, hospcode: '00003', hospname: 'C', last_active_at: isoAgo(60), last_import_at: null, app_version: null },
+    { ...base, hospcode: '00001', hospname: 'A', last_active_at: isoAgo(0), last_import_at: isoAgo(2), app_version: '2026.1211.0' },
+    { ...base, hospcode: '00002', hospname: 'B', last_active_at: isoAgo(3), last_import_at: null, app_version: '2026.1101.0' },
+    { ...base, hospcode: '00003', hospname: 'C', last_active_at: isoAgo(10), last_import_at: null, app_version: null },
     { ...base, hospcode: '00004', hospname: 'D', last_active_at: null, last_import_at: null, app_version: null },
 ];
 let queries = 0;

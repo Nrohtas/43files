@@ -4,13 +4,21 @@ export type UsageStatus = 'active' | 'idle' | 'inactive' | 'never';
 export type VersionStatus = 'latest' | 'outdated';
 
 const DAY = 24 * 60 * 60 * 1000;
+const BKK_OFFSET = 7 * 60 * 60 * 1000;
 
-/** ≤ 7 วัน = active, ≤ 30 วัน = idle, มากกว่านั้น = inactive, ไม่มีข้อมูล = never */
+/** นับจำนวนวันตามปฏิทินไทย (0 = วันนี้, 1 = เมื่อวาน) */
+function bangkokDaysAgo(ms: number, now: number): number {
+    return Math.floor((now + BKK_OFFSET) / DAY) - Math.floor((ms + BKK_OFFSET) / DAY);
+}
+
+/** วันนี้ (ตามวันที่ไทย) = active, ภายใน 7 วัน = idle, เกิน 7 วัน = inactive, ไม่มีข้อมูล = never */
 export function statusOf(iso: string | null, now: number): UsageStatus {
     if (!iso) return 'never';
-    const days = (now - Date.parse(iso)) / DAY;
-    if (days <= 7) return 'active';
-    if (days <= 30) return 'idle';
+    const ms = Date.parse(iso);
+    if (isNaN(ms)) return 'never';
+    const days = bangkokDaysAgo(ms, now);
+    if (days <= 0) return 'active';
+    if (days <= 7) return 'idle';
     return 'inactive';
 }
 

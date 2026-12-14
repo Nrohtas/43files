@@ -33,9 +33,9 @@ const ROLE_LABEL: Record<Exclude<ViewerRole, 'public'>, string> = { admin: 'ผ�
 type Status = UsageStatus;
 
 const STATUS_META: Record<Status, { label: string; color: string; bg: string }> = {
-    active: { label: 'ใช้งานล่าสุด ≤ 7 วัน', color: '#10B981', bg: '#ECFDF5' },
-    idle: { label: 'ห่างหาย 8-30 วัน', color: '#F59E0B', bg: '#FEF3C7' },
-    inactive: { label: 'ไม่ได้ใช้ > 30 วัน', color: '#F87171', bg: '#FEF2F2' },
+    active: { label: 'ใช้งานวันนี้', color: '#10B981', bg: '#ECFDF5' },
+    idle: { label: 'ใช้งานภายใน 7 วัน', color: '#F59E0B', bg: '#FEF3C7' },
+    inactive: { label: 'ไม่ได้ใช้ > 7 วัน', color: '#F87171', bg: '#FEF2F2' },
     never: { label: 'ยังไม่เคยเชื่อมต่อ', color: '#94A3B8', bg: '#F1F5F9' },
 };
 
