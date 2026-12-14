@@ -28,7 +28,7 @@ interface UsageUnit {
 }
 
 type ViewerRole = 'admin' | 'executive' | 'public';
-const ROLE_LABEL: Record<ViewerRole, string> = { admin: 'ผู้ดูแลระบบ', executive: 'ผู้บริหาร', public: 'มุมมองสาธารณะ' };
+const ROLE_LABEL: Record<Exclude<ViewerRole, 'public'>, string> = { admin: 'ผู้ดูแลระบบ', executive: 'ผู้บริหาร' };
 
 type Status = UsageStatus;
 
@@ -195,21 +195,17 @@ export default function UsageDashboard() {
                     <h2 style={{ fontSize: '22px', fontWeight: 700, color: '#1E293B', display: 'flex', alignItems: 'center', gap: '12px', margin: 0 }}>
                         <i className="ph-fill ph-desktop" style={{ color: '#3B82F6', fontSize: '28px' }}></i>
                         การใช้งานโปรแกรม PlkGap
-                        {viewerRole && (
+                        {viewerRole && !isPublic && (
                             <span style={{ fontSize: '12px', fontWeight: 600, padding: '3px 12px', borderRadius: '20px', background: isAdmin ? '#EEF2FF' : '#F1F5F9', color: isAdmin ? '#6366F1' : '#64748B' }}>
-                                {ROLE_LABEL[viewerRole]}
+                                {ROLE_LABEL[viewerRole as Exclude<ViewerRole, 'public'>]}
                             </span>
                         )}
                     </h2>
-                    {viewerRole && (isPublic ? (
-                        <Link href="/admin/login" style={{ color: '#64748B', fontSize: '14px', textDecoration: 'none' }}>
-                            <i className="ph-bold ph-sign-in"></i> ผู้ดูแลระบบเข้าสู่ระบบเพื่อดูรายละเอียด
-                        </Link>
-                    ) : (
+                    {viewerRole && !isPublic && (
                         <Link href="/admin" style={{ color: '#64748B', fontSize: '14px', textDecoration: 'none' }}>
                             <i className="ph-bold ph-arrow-left"></i> กลับหน้าผู้ดูแล
                         </Link>
-                    ))}
+                    )}
                 </div>
 
                 {loading ? (
