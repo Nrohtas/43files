@@ -4,12 +4,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import * as XLSX from 'xlsx';
+import { affColorOf, AFF_GREEN, AFF_PURPLE } from '@/utils/affiliation';
 
 interface UsageUnit {
     code: string;
     name: string;
     amp_code: string;
     amp_name: string | null;
+    hostype?: string | null;
     hostype_name: string | null;
     tag: 'อปท.' | 'สังกัดอื่น' | null;
     lastActiveAt: string | null;
@@ -224,6 +226,13 @@ export default function UsageDashboard() {
                             </button>}
                         </div>
 
+                        <div style={{ display: 'flex', gap: '16px', marginBottom: '8px', fontSize: '12px', color: '#64748B', flexWrap: 'wrap' }}>
+                            <span>สีชื่อหน่วยตามสังกัด:</span>
+                            <span><span style={{ color: AFF_GREEN, fontWeight: 600 }}>●</span> สธ.</span>
+                            <span><span style={{ color: AFF_PURPLE, fontWeight: 600 }}>●</span> อปท.</span>
+                            <span><span style={{ color: '#1E293B' }}>●</span> สังกัดอื่น ๆ</span>
+                        </div>
+
                         <div style={{ background: '#fff', borderRadius: '16px', border: '1px solid #F1F5F9', overflow: 'auto' }}>
                             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
@@ -245,13 +254,13 @@ export default function UsageDashboard() {
                                                 <span title={STATUS_META[r.status].label} style={{ display: 'inline-block', width: 10, height: 10, borderRadius: '50%', background: STATUS_META[r.status].color }}></span>
                                             </td>
                                             <td style={td}>
-                                                {r.name}
+                                                <span style={{ color: affColorOf(r.hostype) ?? undefined, fontWeight: affColorOf(r.hostype) ? 600 : undefined }}>{r.name}</span>
                                                 {r.tag ? <span style={{ color: '#94A3B8' }}> ({r.tag})</span> : null}
                                                 <div style={{ color: '#94A3B8', fontSize: '12px' }}>{r.code}</div>
                                             </td>
                                             <td style={td}>
                                                 {r.amp_name || '-'}
-                                                <div style={{ color: '#94A3B8', fontSize: '12px' }}>{r.hostype_name || '-'}</div>
+                                                <div style={{ color: affColorOf(r.hostype) ?? '#94A3B8', fontSize: '12px' }}>{r.hostype_name || '-'}</div>
                                             </td>
                                             <td style={td}>
                                                 {r.lastActiveAt ? <>{relative(r.lastActiveAt, now)}<div style={{ color: '#94A3B8', fontSize: '12px' }}>{fmtDate(r.lastActiveAt)}</div></> : <span style={{ color: '#94A3B8' }}>ยังไม่เคยเชื่อมต่อ</span>}
