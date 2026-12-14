@@ -1,0 +1,260 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Link from 'next/link';
+import * as XLSX from 'xlsx';
+
+interface UsageUnit {
+    code: string;
+    name: string;
+    amp_code: string;
+    amp_name: string | null;
+    hostype_name: string | null;
+    tag: 'อปท.' | 'สังกัดอื่น' | null;
+    lastActiveAt: string | null;
+    lastImportAt: string | null;
+    appVersion: string | null;
+    os: string | null;
+}
+
+type Status = 'active' | 'idle' | 'inactive' | 'never';
+
+const STATUS_META: Record<Status, { label: string; color: string; bg: string }> = {
+    active: { label: 'ใช้งานล่าสุด ≤ 7 วัน', color: '#10B981', bg: '#ECFDF5' },
+    idle: { label: 'ห่างหาย 8-30 วัน', color: '#F59E0B', bg: '#FEF3C7' },
+    inactive: { label: 'ไม่ได้ใช้ > 30 วัน', color: '#F87171', bg: '#FEF2F2' },
+    never: { label: 'ยังไม่เคยเชื่อมต่อ', color: '#94A3B8', bg: '#F1F5F9' },
+};
+
+const DAY = 24 * 60 * 60 * 1000;
+
+function statusOf(iso: string | null, now: number): Status {
+    if (!iso) return 'never';
+    const days = (now - Date.parse(iso)) / DAY;
+    if (days <= 7) return 'active';
+    if (days <= 30) return 'idle';
+    return 'inactive';
+}
+
+function relative(iso: string | null, now: number): string {
+    if (!iso) return '-';
+    const diff = now - Date.parse(iso);
+    if (diff < 0 || diff < 60_000) return 'เมื่อสักครู่';
+    const min = Math.floor(diff / 60_000);
+    if (min < 60) return `${min} นาทีที่แล้ว`;
+    const hr = Math.floor(min / 60);
+    if (hr < 24) return `${hr} ชั่วโมงที่แล้ว`;
+    const d = Math.floor(hr / 24);
+    if (d < 30) return `${d} วันที่แล้ว`;
+    if (d < 365) return `${Math.floor(d / 30)} เดือนที่แล้ว`;
+    return `${Math.floor(d / 365)} ปีที่แล้ว`;
+}
+
+function fmtDate(iso: string | null): string {
+    if (!iso) return '-';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '-';
+    return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+/** เทียบเวอร์ชันแบบตัวเลขคั่นจุด (เช่น 2026.1211.0) */
+function cmpVersion(a: string, b: string): number {
+    const pa = a.split(/[.\-+]/), pb = b.split(/[.\-+]/);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const x = parseInt(pa[i] ?? '0', 10), y = parseInt(pb[i] ?? '0', 10);
+        if (!isNaN(x) && !isNaN(y) && x !== y) return x - y;
+    }
+    return 0;
+}
+
+export default function UsageDashboard() {
+    const router = useRouter();
+    const [units, setUnits] = useState<UsageUnit[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const [district, setDistrict] = useState('');
+    const [hostype, setHostype] = useState('');
+    const [statusFilter, setStatusFilter] = useState<Status | ''>('');
+    const [now] = useState(() => Date.now());
+
+    useEffect(() => {
+        const role = localStorage.getItem('userRole');
+        if (!role) {
+            router.push('/admin/login');
+            return;
+        }
+        const token = localStorage.getItem('authToken');
+        fetch('/api/usage/summary', { headers: { Authorization: `Bearer ${token}` } })
+            .then(async res => {
+                if (res.status === 401) {
+                    router.push('/admin/login');
+                    return;
+                }
+                if (!res.ok) throw new Error('load failed');
+                setUnits(await res.json());
+            })
+            .catch(() => setError('โหลดข้อมูลไม่สำเร็จ'))
+            .finally(() => setLoading(false));
+    }, [router]);
+
+    const maxVersion = useMemo(() => {
+        let max: string | null = null;
+        for (const u of units) if (u.appVersion && (!max || cmpVersion(u.appVersion, max) > 0)) max = u.appVersion;
+        return max;
+    }, [units]);
+
+    const rows = useMemo(() => units.map(u => ({ ...u, status: statusOf(u.lastActiveAt, now) })), [units, now]);
+
+    const counts = useMemo(() => {
+        const c: Record<Status, number> = { active: 0, idle: 0, inactive: 0, never: 0 };
+        rows.forEach(r => { c[r.status]++; });
+        return c;
+    }, [rows]);
+
+    const districts = useMemo(() => {
+        const m = new Map<string, string>();
+        units.forEach(u => m.set(u.amp_code, u.amp_name || u.amp_code));
+        return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    }, [units]);
+
+    const hostypes = useMemo(
+        () => [...new Set(units.map(u => u.hostype_name).filter((v): v is string => !!v))].sort(),
+        [units]
+    );
+
+    const shown = rows.filter(r =>
+        (!district || r.amp_code === district) &&
+        (!hostype || r.hostype_name === hostype) &&
+        (!statusFilter || r.status === statusFilter));
+
+    const outdated = (v: string | null) => !!v && !!maxVersion && cmpVersion(v, maxVersion) < 0;
+
+    const exportExcel = () => {
+        const data = shown.map(r => ({
+            'รหัสหน่วย': r.code,
+            'หน่วยบริการ': r.name,
+            'อำเภอ': r.amp_name || '',
+            'สังกัด': r.hostype_name || '',
+            'ใช้งานล่าสุด': r.lastActiveAt ? fmtDate(r.lastActiveAt) : '',
+            'นำเข้าล่าสุด': r.lastImportAt ? fmtDate(r.lastImportAt) : '',
+            'เวอร์ชัน': r.appVersion || '',
+            'ระบบปฏิบัติการ': r.os || '',
+            'สถานะ': STATUS_META[r.status].label,
+        }));
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'PlkGap');
+        XLSX.writeFile(wb, `plkgap-usage-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    };
+
+    const th: React.CSSProperties = { textAlign: 'left', padding: '12px 16px', color: '#64748B', fontWeight: 600, fontSize: '13px', whiteSpace: 'nowrap' };
+    const td: React.CSSProperties = { padding: '12px 16px', color: '#1E293B', fontSize: '14px' };
+    const selectStyle: React.CSSProperties = { padding: '8px 12px', border: '1px solid #E2E8F0', borderRadius: '10px', background: '#fff', color: '#1E293B', fontSize: '14px' };
+
+    return (
+        <div className="main-content">
+            <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '30px 40px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
+                    <h2 style={{ fontSize: '22px', fontWeight: 700, color: '#1E293B', display: 'flex', alignItems: 'center', gap: '12px', margin: 0 }}>
+                        <i className="ph-fill ph-desktop" style={{ color: '#3B82F6', fontSize: '28px' }}></i>
+                        การใช้งานโปรแกรม PlkGap
+                    </h2>
+                    <Link href="/admin" style={{ color: '#64748B', fontSize: '14px', textDecoration: 'none' }}>
+                        <i className="ph-bold ph-arrow-left"></i> กลับหน้าผู้ดูแล
+                    </Link>
+                </div>
+
+                {loading ? (
+                    <div style={{ textAlign: 'center', padding: '60px', color: '#94A3B8' }}>
+                        <i className="ph-duotone ph-spinner-gap ph-spin" style={{ fontSize: '40px' }}></i>
+                    </div>
+                ) : error ? (
+                    <div style={{ textAlign: 'center', padding: '60px', color: '#F87171' }}>{error}</div>
+                ) : (
+                    <>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px', marginBottom: '20px' }}>
+                            {(Object.keys(STATUS_META) as Status[]).map(s => (
+                                <button key={s} type="button" onClick={() => setStatusFilter(statusFilter === s ? '' : s)}
+                                    style={{
+                                        textAlign: 'left', cursor: 'pointer', padding: '16px 18px', borderRadius: '14px',
+                                        background: STATUS_META[s].bg, border: statusFilter === s ? `2px solid ${STATUS_META[s].color}` : '2px solid transparent'
+                                    }}>
+                                    <div style={{ fontSize: '28px', fontWeight: 700, color: STATUS_META[s].color }}>{counts[s]}</div>
+                                    <div style={{ fontSize: '13px', color: '#475569' }}>{STATUS_META[s].label}</div>
+                                </button>
+                            ))}
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
+                            <select value={district} onChange={e => setDistrict(e.target.value)} style={selectStyle} aria-label="อำเภอ">
+                                <option value="">ทุกอำเภอ</option>
+                                {districts.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+                            </select>
+                            <select value={hostype} onChange={e => setHostype(e.target.value)} style={selectStyle} aria-label="สังกัด">
+                                <option value="">ทุกสังกัด</option>
+                                {hostypes.map(h => <option key={h} value={h}>{h}</option>)}
+                            </select>
+                            <span style={{ color: '#94A3B8', fontSize: '13px' }}>
+                                แสดง {shown.length} จาก {rows.length} หน่วย{maxVersion ? ` · เวอร์ชันล่าสุดที่พบ ${maxVersion}` : ''}
+                            </span>
+                            <button type="button" onClick={exportExcel} style={{ ...selectStyle, marginLeft: 'auto', cursor: 'pointer', color: '#059669', borderColor: '#A7F3D0' }}>
+                                <i className="ph-bold ph-file-xls"></i> ส่งออก Excel
+                            </button>
+                        </div>
+
+                        <div style={{ background: '#fff', borderRadius: '16px', border: '1px solid #F1F5F9', overflow: 'auto' }}>
+                            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                                <thead>
+                                    <tr style={{ background: '#F8FAFC' }}>
+                                        <th style={th}>สถานะ</th>
+                                        <th style={th}>หน่วยบริการ</th>
+                                        <th style={th}>อำเภอ / สังกัด</th>
+                                        <th style={th}>ใช้งานล่าสุด</th>
+                                        <th style={th}>นำเข้าล่าสุด</th>
+                                        <th style={th}>เวอร์ชัน</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {shown.map(r => (
+                                        <tr key={r.code} style={{ borderBottom: '1px solid #F1F5F9' }}>
+                                            <td style={td}>
+                                                <span title={STATUS_META[r.status].label} style={{ display: 'inline-block', width: 10, height: 10, borderRadius: '50%', background: STATUS_META[r.status].color }}></span>
+                                            </td>
+                                            <td style={td}>
+                                                {r.name}
+                                                {r.tag ? <span style={{ color: '#94A3B8' }}> ({r.tag})</span> : null}
+                                                <div style={{ color: '#94A3B8', fontSize: '12px' }}>{r.code}</div>
+                                            </td>
+                                            <td style={td}>
+                                                {r.amp_name || '-'}
+                                                <div style={{ color: '#94A3B8', fontSize: '12px' }}>{r.hostype_name || '-'}</div>
+                                            </td>
+                                            <td style={td}>
+                                                {r.lastActiveAt ? <>{relative(r.lastActiveAt, now)}<div style={{ color: '#94A3B8', fontSize: '12px' }}>{fmtDate(r.lastActiveAt)}</div></> : <span style={{ color: '#94A3B8' }}>ยังไม่เคยเชื่อมต่อ</span>}
+                                            </td>
+                                            <td style={td}>
+                                                {r.lastImportAt ? <>{relative(r.lastImportAt, now)}<div style={{ color: '#94A3B8', fontSize: '12px' }}>{fmtDate(r.lastImportAt)}</div></> : '-'}
+                                            </td>
+                                            <td style={td}>
+                                                {r.appVersion ? (
+                                                    <span style={outdated(r.appVersion) ? { background: '#FEF3C7', color: '#D97706', padding: '2px 10px', borderRadius: '20px', fontWeight: 600 } : undefined}
+                                                        title={outdated(r.appVersion) ? 'เวอร์ชันเก่ากว่าล่าสุดที่พบ' : undefined}>
+                                                        {r.appVersion}
+                                                    </span>
+                                                ) : '-'}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                    {shown.length === 0 && (
+                                        <tr><td colSpan={6} style={{ ...td, textAlign: 'center', color: '#94A3B8', padding: '40px' }}>ไม่พบข้อมูล</td></tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                    </>
+                )}
+            </div>
+        </div>
+    );
+}
