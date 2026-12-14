@@ -216,15 +216,16 @@ export default function UsageDashboard() {
                     <div style={{ textAlign: 'center', padding: '60px', color: '#F87171' }}>{error}</div>
                 ) : (
                     <>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px', marginBottom: '20px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '8px', marginBottom: '16px' }}>
                             {(Object.keys(STATUS_META) as Status[]).map(s => (
                                 <button key={s} type="button" onClick={() => setStatusFilter(statusFilter === s ? '' : s)}
                                     style={{
-                                        textAlign: 'left', cursor: 'pointer', padding: '16px 18px', borderRadius: '14px',
+                                        display: 'flex', alignItems: 'center', gap: '10px',
+                                        textAlign: 'left', cursor: 'pointer', padding: '10px 14px', borderRadius: '12px',
                                         background: STATUS_META[s].bg, border: statusFilter === s ? `2px solid ${STATUS_META[s].color}` : '2px solid transparent'
                                     }}>
-                                    <div style={{ fontSize: '28px', fontWeight: 700, color: STATUS_META[s].color }}>{counts[s]}</div>
-                                    <div style={{ fontSize: '13px', color: '#475569' }}>{STATUS_META[s].label}</div>
+                                    <div style={{ fontSize: '24px', fontWeight: 700, lineHeight: 1, color: STATUS_META[s].color }}>{counts[s]}</div>
+                                    <div style={{ fontSize: '13px', color: '#475569', lineHeight: 1.3 }}>{STATUS_META[s].label}</div>
                                 </button>
                             ))}
                         </div>
