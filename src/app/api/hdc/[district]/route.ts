@@ -32,6 +32,7 @@ export async function GET(
             ho.hospcode,
             ho.hospname,
             ho.hostype_new,
+            ht.hostype_name,
             ho.amp_code,
             ho.amp_name,
             hdc.b_year as fiscal_year,
@@ -81,6 +82,7 @@ export async function GET(
             code: row.hospcode,
             name: row.hospname,
             hostype: row.hostype_new,
+            hostype_name: row.hostype_name,
             amp_code: row.amp_code,
             amp_name: row.amp_name,
             months: [

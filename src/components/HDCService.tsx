@@ -21,6 +21,7 @@ interface Unit {
     code: string;
     name: string;
     hostype?: string;
+    hostype_name?: string | null;
     amp_code?: string;
     amp_name?: string;
     target?: number;
@@ -166,25 +167,22 @@ export default function HDCService() {
         const isAllDistricts = selectedDistrict === 'all';
         const prevYearSuffix = (parseInt(selectedYear) - 1).toString().slice(-2);
         const currYearSuffix = selectedYear.slice(-2);
-        const headerRow = isAllDistricts ? [
-            'รหัส', 'หน่วยบริการ', 'อำเภอ',
-            `ต.ค. ${prevYearSuffix}`, `พ.ย. ${prevYearSuffix}`, `ธ.ค. ${prevYearSuffix}`,
-            `ม.ค. ${currYearSuffix}`, `ก.พ. ${currYearSuffix}`, `มี.ค. ${currYearSuffix}`,
-            `เม.ย. ${currYearSuffix}`, `พ.ค. ${currYearSuffix}`, `มิ.ย. ${currYearSuffix}`,
-            `ก.ค. ${currYearSuffix}`, `ส.ค. ${currYearSuffix}`, `ก.ย. ${currYearSuffix}`
-        ] : [
-            'รหัส', 'หน่วยบริการ',
+        const monthHeaders = [
             `ต.ค. ${prevYearSuffix}`, `พ.ย. ${prevYearSuffix}`, `ธ.ค. ${prevYearSuffix}`,
             `ม.ค. ${currYearSuffix}`, `ก.พ. ${currYearSuffix}`, `มี.ค. ${currYearSuffix}`,
             `เม.ย. ${currYearSuffix}`, `พ.ค. ${currYearSuffix}`, `มิ.ย. ${currYearSuffix}`,
             `ก.ค. ${currYearSuffix}`, `ส.ค. ${currYearSuffix}`, `ก.ย. ${currYearSuffix}`
         ];
+        const headerRow = isAllDistricts
+            ? ['รหัส', 'หน่วยบริการ', 'สังกัด', 'อำเภอ', ...monthHeaders]
+            : ['รหัส', 'หน่วยบริการ', 'สังกัด', ...monthHeaders];
 
         // Prepare Data Rows
         const dataRows = units.map(unit => {
+            const affiliation = unit.hostype_name?.trim() || '-';
             const row: (string | number | null)[] = isAllDistricts
-                ? [unit.code, unit.name, unit.amp_name || '-']
-                : [unit.code, unit.name];
+                ? [unit.code, unit.name, affiliation, unit.amp_name || '-']
+                : [unit.code, unit.name, affiliation];
             // Flatten months array
             unit.months.forEach(m => {
                 row.push(m.total ?? '-');
@@ -199,14 +197,11 @@ export default function HDCService() {
         const ws = XLSX.utils.aoa_to_sheet(aoa);
 
         // Set column widths
-        ws['!cols'] = isAllDistricts ? [
+        ws['!cols'] = [
             { wch: 10 }, // รหัส
             { wch: 35 }, // หน่วยบริการ
-            { wch: 20 }, // อำเภอ
-            ...new Array(12).fill({ wch: 15 }) // Month columns
-        ] : [
-            { wch: 10 }, // รหัส
-            { wch: 35 }, // หน่วยบริการ
+            { wch: 25 }, // สังกัด
+            ...(isAllDistricts ? [{ wch: 20 }] : []), // อำเภอ
             ...new Array(12).fill({ wch: 15 }) // Month columns
         ];
 
