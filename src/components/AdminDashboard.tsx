@@ -364,6 +364,11 @@ export default function AdminDashboard() {
     return (
         <div className="main-content">
             {/* HDC API Status Dashboard */}
+            <div style={{ maxWidth: '1000px', margin: '0 auto', padding: '20px 40px 0 40px', textAlign: 'right' }}>
+                <Link href="/admin/usage" style={{ color: '#3B82F6', fontSize: '14px', textDecoration: 'none' }}>
+                    <i className="ph-fill ph-desktop"></i> การใช้งานโปรแกรม PlkGap
+                </Link>
+            </div>
             <div style={{
                 maxWidth: '1000px',
                 margin: '0 auto',
