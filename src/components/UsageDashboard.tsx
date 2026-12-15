@@ -6,6 +6,7 @@ import * as XLSX from 'xlsx';
 import { affColorOf, AFF_GREEN, AFF_PURPLE } from '@/utils/affiliation';
 import { shortHostypeName } from '@/utils/hospName';
 import { cmpVersion, displayVersion, maxVersionOf, statusOf, type UsageStatus } from '@/lib/usageStatus';
+import type { LatestRelease } from '@/lib/plkgapRelease';
 
 interface UsageUnit {
     code: string;
@@ -80,6 +81,7 @@ function relativeDay(ymd: string, now: number): string {
 export default function UsageDashboard() {
     const [units, setUnits] = useState<UsageUnit[]>([]);
     const [viewerRole, setViewerRole] = useState<ViewerRole | null>(null);
+    const [latestRelease, setLatestRelease] = useState<LatestRelease | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [district, setDistrict] = useState('');
@@ -99,6 +101,7 @@ export default function UsageDashboard() {
                 if (res.ok) {
                     const body = await res.json();
                     setUnits(body.units);
+                    setLatestRelease(body.latestRelease ?? null);
                     setViewerRole(body.viewerRole === 'admin' ? 'admin' : 'executive');
                     return;
                 }
@@ -108,6 +111,7 @@ export default function UsageDashboard() {
             if (!res.ok) throw new Error('load failed');
             const body = await res.json();
             setUnits(body.units);
+            setLatestRelease(body.latestRelease ?? null);
             setViewerRole('public');
         };
         load()
@@ -115,7 +119,11 @@ export default function UsageDashboard() {
             .finally(() => setLoading(false));
     }, []);
 
-    const maxVersion = useMemo(() => maxVersionOf(units.map(u => u.appVersion)), [units]);
+    // เทียบกับเวอร์ชันที่ออกจริงบน GitHub ถ้าอ่านไม่ได้ใช้เวอร์ชันสูงสุดที่พบแทน
+    const maxSeen = useMemo(() => maxVersionOf(units.map(u => u.appVersion)), [units]);
+    const refVersion = latestRelease?.version ?? maxSeen;
+    const refLabel = latestRelease ? 'เวอร์ชันล่าสุด' : 'เวอร์ชันล่าสุดที่พบ';
+    const releaseDay = /^\d{4}-\d{2}-\d{2}$/.test(latestRelease?.releaseDate ?? '') ? latestRelease!.releaseDate : null;
 
     const rows = useMemo(() => units.map(u => ({ ...u, status: u.status ?? statusOf(u.lastActiveAt ?? null, now) })), [units, now]);
 
@@ -155,7 +163,7 @@ export default function UsageDashboard() {
 
     const shown = inScope.filter(r => statusFilter.length === 0 || statusFilter.includes(r.status));
 
-    const outdated = (v: string | null | undefined) => !!v && !!maxVersion && cmpVersion(v, maxVersion) < 0;
+    const outdated = (v: string | null | undefined) => !!v && !!refVersion && cmpVersion(v, refVersion) < 0;
 
     const isAdmin = viewerRole === 'admin';
     const isPublic = viewerRole === 'public';
@@ -176,7 +184,7 @@ export default function UsageDashboard() {
                 'นำเข้าล่าสุด': r.lastImportAt ? fmtDate(r.lastImportAt) : '',
             }),
             'เวอร์ชัน': displayVersion(r.appVersion),
-            'สถานะเวอร์ชัน': !r.appVersion || !maxVersion ? '' : outdated(r.appVersion) ? 'ไม่ล่าสุด' : 'ล่าสุด',
+            'สถานะเวอร์ชัน': !r.appVersion || !refVersion ? '' : outdated(r.appVersion) ? 'ไม่ล่าสุด' : 'ล่าสุด',
             ...(isAdmin ? {
                 'ระบบปฏิบัติการ': r.os || '',
                 'จำนวนครั้งที่ส่งสัญญาณ': r.pingCount ?? '',
@@ -255,7 +263,7 @@ export default function UsageDashboard() {
                                 </button>
                             )}
                             <span style={{ color: '#94A3B8', fontSize: '13px' }}>
-                                แสดง {shown.length} จาก {rows.length} หน่วย{maxVersion ? ` · เวอร์ชันล่าสุดที่พบ ${displayVersion(maxVersion)}` : ''}
+                                แสดง {shown.length} จาก {rows.length} หน่วย{refVersion ? ` · ${refLabel} ${displayVersion(refVersion)}${releaseDay ? ` (ออก ${fmtDay(releaseDay)})` : ''}` : ''}
                             </span>
                             {viewerRole && <button type="button" onClick={exportExcel} disabled={shown.length === 0} style={{ ...selectStyle, marginLeft: 'auto', cursor: 'pointer', color: '#059669', borderColor: '#A7F3D0' }}>
                                 <i className="ph-bold ph-file-xls"></i> Export Excel
@@ -313,7 +321,7 @@ export default function UsageDashboard() {
                                                     <span style={outdated(r.appVersion)
                                                             ? { background: '#FEF3C7', color: '#D97706', padding: '2px 10px', borderRadius: '20px', fontWeight: 600 }
                                                             : { color: '#2563EB', fontWeight: 600 }}
-                                                        title={outdated(r.appVersion) ? `เก่ากว่าเวอร์ชันล่าสุดที่พบ (${displayVersion(maxVersion)})` : 'เวอร์ชันล่าสุดที่พบ'}>
+                                                        title={outdated(r.appVersion) ? `เก่ากว่า${refLabel} (${displayVersion(refVersion)})` : refLabel}>
                                                         {displayVersion(r.appVersion)}
                                                     </span>
                                                 ) : '-'}

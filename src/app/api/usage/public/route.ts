@@ -4,6 +4,7 @@ import { pool } from '@/lib/db';
 import { ensureUsageTable } from '@/lib/plkgapUsage';
 import { affTagOf } from '@/utils/affiliation';
 import { bangkokDate, statusOf } from '@/lib/usageStatus';
+import { getLatestRelease } from '@/lib/plkgapRelease';
 
 // สถานะการใช้งาน PlkGap แบบสาธารณะ (ไม่ต้องล็อกอิน)
 // ส่งเฉพาะฟิลด์ที่ระบุไว้ข้างล่างเท่านั้น: ไม่มีเวลาละเอียด, os, จำนวน ping, วันที่เริ่มใช้
@@ -37,7 +38,7 @@ export async function GET() {
 
     try {
         await ensureUsageTable();
-        const [rows] = await pool.query<RowDataPacket[]>(sql);
+        const [[rows], latestRelease] = await Promise.all([pool.query<RowDataPacket[]>(sql), getLatestRelease()]);
         const units = rows.map((r) => ({
             code: r.hospcode,
             name: r.hospname,
@@ -51,7 +52,7 @@ export async function GET() {
             lastImportDate: bangkokDate(r.last_import_at),
             appVersion: r.app_version ?? null,
         }));
-        const body = { viewerRole: 'public', units };
+        const body = { viewerRole: 'public', latestRelease, units };
         cache = { at: now, body };
         return NextResponse.json(body, { headers: { 'Cache-Control': 'public, max-age=60' } });
     } catch (error) {

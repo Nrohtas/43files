@@ -12,6 +12,7 @@ const rows = [
     { ...base, hospcode: '00003', hospname: 'C', last_active_at: isoAgo(10), last_import_at: null, app_version: null },
     { ...base, hospcode: '00004', hospname: 'D', last_active_at: null, last_import_at: null, app_version: null },
 ];
+globalThis.fetch = (async () => new Response("version: 2026.1214.0\nreleaseDate: '2026-12-14T09:24:41.000Z'\n")) as typeof fetch;
 let queries = 0;
 (pool as unknown as { query: unknown }).query = async (sql: string) => {
     queries++;
@@ -22,6 +23,7 @@ const res = await GET();
 assert.equal(res.status, 200);
 const body = await res.json();
 assert.equal(body.viewerRole, 'public');
+assert.deepEqual(body.latestRelease, { version: '2026.1214.0', releaseDate: '2026-12-14' });
 
 const ALLOWED = ['code', 'name', 'amp_code', 'amp_name', 'hostype', 'hostype_name', 'tag', 'status', 'lastActiveDate', 'lastImportDate', 'appVersion'].sort();
 for (const u of body.units) assert.deepEqual(Object.keys(u).sort(), ALLOWED);

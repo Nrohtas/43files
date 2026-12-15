@@ -4,6 +4,7 @@ import { pool } from '@/lib/db';
 import { requireRole } from '@/lib/roles';
 import { ensureUsageTable } from '@/lib/plkgapUsage';
 import { affTagOf } from '@/utils/affiliation';
+import { getLatestRelease } from '@/lib/plkgapRelease';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
 
     try {
         await ensureUsageTable();
-        const [rows] = await pool.query<RowDataPacket[]>(sql);
+        const [[rows], latestRelease] = await Promise.all([pool.query<RowDataPacket[]>(sql), getLatestRelease()]);
         const units = rows.map((r) => ({
             code: r.hospcode,
             name: r.hospname,
@@ -46,7 +47,7 @@ export async function GET(request: Request) {
             // os / pingCount เฉพาะผู้ดูแลระบบ
             ...(isAdmin ? { os: r.os, pingCount: r.ping_count } : {})
         }));
-        return NextResponse.json({ viewerRole: auth.role, units });
+        return NextResponse.json({ viewerRole: auth.role, latestRelease, units });
     } catch (error) {
         console.error('Error executing query:', error);
         return NextResponse.json({ error: 'Database error' }, { status: 500 });

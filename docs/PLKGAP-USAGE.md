@@ -53,7 +53,14 @@ Upsert ด้วย `ON DUPLICATE KEY UPDATE`: `first_seen_at` คงเดิ�
 | `code`, `name`, `amp_code`, `amp_name`, `hostype`, `hostype_name`, `tag` | ข้อมูลหน่วยบริการ |
 | `status` | `active` (ใช้วันนี้ ตามวันที่ไทย) / `idle` (1-7 วันก่อน) / `inactive` (> 7 วัน) / `never` คำนวณที่เซิร์ฟเวอร์ (`src/lib/usageStatus.ts`) |
 | `lastActiveDate`, `lastImportDate` | วันที่ตามเวลาไทย `YYYY-MM-DD` ไม่มีเวลา |
-| `appVersion` | เลขเวอร์ชันที่ PLK Gap ส่งมา (เช่น `2026.1211.0`) หรือ `null` — หน้าเว็บแสดงแบบเดียวกับบนแอป (`20261211`) ด้วย `displayVersion()` และเทียบกับเวอร์ชันสูงสุดที่พบเพื่อแสดงว่าล่าสุด/เก่า |
+| `appVersion` | เลขเวอร์ชันที่ PLK Gap ส่งมา (เช่น `2026.1211.0`) หรือ `null` — หน้าเว็บแสดงแบบเดียวกับบนแอป (`20261211`) ด้วย `displayVersion()` |
+
+นอกจาก `units` ทั้ง `/api/usage/public` และ `/api/usage/summary` ส่ง `latestRelease: { version, releaseDate } | null` ด้วย
+
+### เวอร์ชันล่าสุด
+
+`src/lib/plkgapRelease.ts` อ่าน `latest.yml` จาก GitHub release `nrohtas/PLKGap-Release` (ไฟล์เดียวกับที่แอปใช้อัปเดตตัวเอง) cache 30 นาที ถ้าอ่านไม่ได้ cache ค่า null 5 นาที (timeout 5 วินาที) `releaseDate` เป็นวันที่ไทย `YYYY-MM-DD`
+หน้าเว็บเทียบเวอร์ชันของแต่ละหน่วยกับ `latestRelease.version` (ล่าสุด = น้ำเงิน, เก่ากว่า = ป้ายส้ม) ถ้า `latestRelease` เป็น null จะเทียบกับเวอร์ชันสูงสุดที่พบแทนและขึ้นว่า "เวอร์ชันล่าสุดที่พบ" — เครื่องที่ deploy ต้องออก `github.com` ได้จึงจะรู้เวอร์ชันที่ออกจริง (ทดสอบด้วย `npx tsx scripts/test-plkgap-release.mts`)
 
 ไม่ส่ง: เวลาละเอียด, `os`, `ping_count`, `first_seen_at` (ทดสอบด้วย `npx tsx scripts/test-usage-public.mts`)
 
