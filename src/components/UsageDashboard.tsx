@@ -198,7 +198,8 @@ export default function UsageDashboard() {
         XLSX.writeFile(wb, `plkgap-usage-${new Date().toISOString().slice(0, 10)}.xlsx`);
     };
 
-    const th: React.CSSProperties = { textAlign: 'left', padding: '12px 16px', color: '#64748B', fontWeight: 600, fontSize: '13px', whiteSpace: 'nowrap' };
+    // หัวตารางติดด้านบนกล่องตาราง (กล่องเลื่อนเองทั้งแนวตั้งและแนวนอน) จึงยังเห็นหัวข้อเมื่อเลื่อนดูหลายหน่วย
+    const th: React.CSSProperties = { textAlign: 'left', padding: '12px 16px', color: '#64748B', fontWeight: 600, fontSize: '13px', whiteSpace: 'nowrap', position: 'sticky', top: 0, zIndex: 1, background: '#F8FAFC', boxShadow: 'inset 0 -1px 0 #E2E8F0' };
     const td: React.CSSProperties = { padding: '12px 16px', color: '#1E293B', fontSize: '14px' };
     const selectStyle: React.CSSProperties = { padding: '8px 12px', border: '1px solid #E2E8F0', borderRadius: '10px', background: '#fff', color: '#1E293B', fontSize: '14px' };
 
@@ -291,7 +292,7 @@ export default function UsageDashboard() {
 
                 {!loading && !error && (
                     <>
-                        <div style={{ background: '#fff', borderRadius: '12px', boxShadow: 'var(--shadow-card)', overflow: 'auto' }}>
+                        <div style={{ background: '#fff', borderRadius: '12px', boxShadow: 'var(--shadow-card)', overflow: 'auto', maxHeight: 'calc(100dvh - 32px)' }}>
                             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
                                     <tr style={{ background: '#F8FAFC' }}>
