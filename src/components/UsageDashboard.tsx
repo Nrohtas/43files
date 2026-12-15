@@ -299,7 +299,6 @@ export default function UsageDashboard() {
                                             </td>
                                             <td style={td}>
                                                 <span style={{ color: affColorOf(r.hostype) ?? undefined, fontWeight: affColorOf(r.hostype) ? 600 : undefined }}>{r.name}</span>
-                                                {r.tag ? <span style={{ color: '#94A3B8' }}> ({r.tag})</span> : null}
                                                 <div style={{ color: '#94A3B8', fontSize: '12px' }}>{r.code}</div>
                                             </td>
                                             <td style={td}>
