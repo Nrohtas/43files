@@ -31,6 +31,18 @@ export function cmpVersion(a: string, b: string): number {
     return 0;
 }
 
+/**
+ * แปลงเวอร์ชันที่ PlkGap ส่งมา (เช่น 2026.1211.0) เป็นรูปแบบที่แสดงบนแอป (20261211 หรือ 20261211.2)
+ * ต้องตรงกับ formatDisplayVersion ใน PlkGap (src/shared/api.ts)
+ */
+export function displayVersion(version: string | null | undefined): string {
+    if (!version) return '';
+    const p = version.split('.');
+    if (p.length !== 3 || p[0].length !== 4) return version;
+    if (p[1].length === 4) return p[2] === '0' ? `${p[0]}${p[1]}` : `${p[0]}${p[1]}.${p[2]}`;
+    return `${p[0]}${p[1].padStart(2, '0')}${p[2].padStart(2, '0')}`;
+}
+
 export function maxVersionOf(versions: (string | null | undefined)[]): string | null {
     let max: string | null = null;
     for (const v of versions) if (v && (!max || cmpVersion(v, max) > 0)) max = v;
