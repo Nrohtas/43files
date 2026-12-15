@@ -404,6 +404,18 @@ body {
     background: linear-gradient(135deg, #10B981 0%, #34D399 100%);
 }
 
+/* Light purple variant for PLK Gap menu */
+.nav-link-modern.active.plkgap-menu,
+.nav-link-modern.active.plkgap-menu:hover {
+    background: linear-gradient(135deg, #8B5CF6 0%, #A78BFA 100%);
+    box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+    color: white !important;
+}
+
+.nav-link-modern.active.plkgap-menu:hover {
+    box-shadow: 0 6px 16px rgba(139, 92, 246, 0.4);
+}
+
 /* Dropdown Menu Styles */
 .nav-item-dropdown {
     position: relative;
@@ -486,6 +498,22 @@ body {
 .dropdown-item.hdc-variant:hover i,
 .dropdown-item.hdc-variant.active i {
     color: #10B981;
+}
+
+/* PLK Gap Variant for Dropdown Items */
+.dropdown-item.plkgap-variant:hover {
+    background: #F5F3FF; /* Violet-50 */
+    color: #7C3AED; /* Violet-600 */
+}
+
+.dropdown-item.plkgap-variant.active {
+    background: #EDE9FE; /* Violet-100 */
+    color: #7C3AED;
+}
+
+.dropdown-item.plkgap-variant:hover i,
+.dropdown-item.plkgap-variant.active i {
+    color: #7C3AED;
 }
 
 .search-bar {

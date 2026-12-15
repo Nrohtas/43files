@@ -138,7 +138,7 @@ export default function NavBar() {
                 <div className="nav-item-dropdown">
                     <button
                         type="button"
-                        className={`nav-link-modern ${pathname.includes('/plkgap') ? 'active' : ''}`}
+                        className={`nav-link-modern ${pathname.includes('/plkgap') ? 'active plkgap-menu' : ''}`}
                         onClick={(e) => toggleDropdown(e, 'plkgap')}
                         aria-expanded={activeDropdown === 'plkgap'}
                         aria-haspopup="true"
@@ -163,12 +163,12 @@ export default function NavBar() {
                         onClick={(e) => e.stopPropagation()}
                     >
                         {PLKGAP_ITEMS.map(item => item.external ? (
-                            <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer" className="dropdown-item" onClick={() => setActiveDropdown(null)}>
+                            <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer" className="dropdown-item plkgap-variant" onClick={() => setActiveDropdown(null)}>
                                 <i className={item.icon}></i>
                                 {item.label}
                             </a>
                         ) : (
-                            <Link key={item.href} href={item.href} className={`dropdown-item ${pathname === item.href ? 'active' : ''}`} onClick={() => setActiveDropdown(null)}>
+                            <Link key={item.href} href={item.href} className={`dropdown-item plkgap-variant ${pathname === item.href ? 'active' : ''}`} onClick={() => setActiveDropdown(null)}>
                                 <i className={item.icon}></i>
                                 {item.label}
                             </Link>
