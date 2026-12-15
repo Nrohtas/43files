@@ -23,16 +23,16 @@ assert.equal(res.status, 200);
 const body = await res.json();
 assert.equal(body.viewerRole, 'public');
 
-const ALLOWED = ['code', 'name', 'amp_code', 'amp_name', 'hostype', 'hostype_name', 'tag', 'status', 'lastActiveDate', 'lastImportDate', 'versionStatus'].sort();
+const ALLOWED = ['code', 'name', 'amp_code', 'amp_name', 'hostype', 'hostype_name', 'tag', 'status', 'lastActiveDate', 'lastImportDate', 'appVersion'].sort();
 for (const u of body.units) assert.deepEqual(Object.keys(u).sort(), ALLOWED);
 
 const text = JSON.stringify(body);
-for (const leak of ['2026.1211.0', '2026.1101.0', 'win32', 'T0', 'T1', 'T2', 'Z"', 'pingCount', 'firstSeen', 'appVersion', 'lastActiveAt'])
+for (const leak of ['win32', 'T0', 'T1', 'T2', 'Z"', 'pingCount', 'firstSeen', 'versionStatus', 'lastActiveAt'])
     assert.ok(!text.includes(leak), `leaked: ${leak}`);
 
 const [a, b, c, d] = body.units;
 assert.deepEqual([a.status, b.status, c.status, d.status], ['active', 'idle', 'inactive', 'never']);
-assert.deepEqual([a.versionStatus, b.versionStatus, c.versionStatus], ['latest', 'outdated', null]);
+assert.deepEqual([a.appVersion, b.appVersion, c.appVersion, d.appVersion], ['2026.1211.0', '2026.1101.0', null, null]);
 assert.match(a.lastActiveDate, /^\d{4}-\d{2}-\d{2}$/);
 assert.equal(d.lastActiveDate, null);
 

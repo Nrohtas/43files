@@ -53,9 +53,9 @@ Upsert ด้วย `ON DUPLICATE KEY UPDATE`: `first_seen_at` คงเดิ�
 | `code`, `name`, `amp_code`, `amp_name`, `hostype`, `hostype_name`, `tag` | ข้อมูลหน่วยบริการ |
 | `status` | `active` (ใช้วันนี้ ตามวันที่ไทย) / `idle` (1-7 วันก่อน) / `inactive` (> 7 วัน) / `never` คำนวณที่เซิร์ฟเวอร์ (`src/lib/usageStatus.ts`) |
 | `lastActiveDate`, `lastImportDate` | วันที่ตามเวลาไทย `YYYY-MM-DD` ไม่มีเวลา |
-| `versionStatus` | `latest` / `outdated` / `null` — ไม่ส่งเลขเวอร์ชัน |
+| `appVersion` | เลขเวอร์ชัน PlkGap หรือ `null` — หน้าเว็บเทียบกับเวอร์ชันสูงสุดที่พบเพื่อแสดงว่าล่าสุด/เก่า |
 
-ไม่ส่ง: เวลาละเอียด, เลขเวอร์ชัน, `os`, `ping_count`, `first_seen_at` (ทดสอบด้วย `npx tsx scripts/test-usage-public.mts`)
+ไม่ส่ง: เวลาละเอียด, `os`, `ping_count`, `first_seen_at` (ทดสอบด้วย `npx tsx scripts/test-usage-public.mts`)
 
 ### มุมมองผู้ดูแล `GET /api/usage/summary`
 

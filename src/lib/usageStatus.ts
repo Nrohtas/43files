@@ -1,7 +1,6 @@
 // ตรรกะสถานะการใช้งาน PlkGap ที่ใช้ร่วมกันทั้งฝั่งเซิร์ฟเวอร์และหน้าเว็บ (ไม่มี dependency ฝั่งเซิร์ฟเวอร์)
 
 export type UsageStatus = 'active' | 'idle' | 'inactive' | 'never';
-export type VersionStatus = 'latest' | 'outdated';
 
 const DAY = 24 * 60 * 60 * 1000;
 const BKK_OFFSET = 7 * 60 * 60 * 1000;

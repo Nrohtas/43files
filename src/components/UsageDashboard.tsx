@@ -5,7 +5,7 @@ import Link from 'next/link';
 import * as XLSX from 'xlsx';
 import { affColorOf, AFF_GREEN, AFF_PURPLE } from '@/utils/affiliation';
 import { shortHostypeName } from '@/utils/hospName';
-import { cmpVersion, maxVersionOf, statusOf, type UsageStatus, type VersionStatus } from '@/lib/usageStatus';
+import { cmpVersion, maxVersionOf, statusOf, type UsageStatus } from '@/lib/usageStatus';
 
 interface UsageUnit {
     code: string;
@@ -25,7 +25,6 @@ interface UsageUnit {
     status?: UsageStatus;
     lastActiveDate?: string | null;
     lastImportDate?: string | null;
-    versionStatus?: VersionStatus | null;
 }
 
 type ViewerRole = 'admin' | 'executive' | 'public';
@@ -172,12 +171,12 @@ export default function UsageDashboard() {
             ...(isPublic ? {
                 'ใช้งานล่าสุด': r.lastActiveDate ? fmtDay(r.lastActiveDate) : '',
                 'นำเข้าล่าสุด': r.lastImportDate ? fmtDay(r.lastImportDate) : '',
-                'เวอร์ชัน': r.versionStatus === 'latest' ? 'ล่าสุด' : r.versionStatus === 'outdated' ? 'ไม่ล่าสุด' : '',
             } : {
                 'ใช้งานล่าสุด': r.lastActiveAt ? fmtDate(r.lastActiveAt) : '',
                 'นำเข้าล่าสุด': r.lastImportAt ? fmtDate(r.lastImportAt) : '',
-                'เวอร์ชัน': r.appVersion || '',
             }),
+            'เวอร์ชัน': r.appVersion || '',
+            'สถานะเวอร์ชัน': !r.appVersion || !maxVersion ? '' : outdated(r.appVersion) ? 'ไม่ล่าสุด' : 'ล่าสุด',
             ...(isAdmin ? {
                 'ระบบปฏิบัติการ': r.os || '',
                 'จำนวนครั้งที่ส่งสัญญาณ': r.pingCount ?? '',
@@ -256,7 +255,7 @@ export default function UsageDashboard() {
                                 </button>
                             )}
                             <span style={{ color: '#94A3B8', fontSize: '13px' }}>
-                                แสดง {shown.length} จาก {rows.length} หน่วย{!isPublic && maxVersion ? ` · เวอร์ชันล่าสุดที่พบ ${maxVersion}` : ''}
+                                แสดง {shown.length} จาก {rows.length} หน่วย{maxVersion ? ` · เวอร์ชันล่าสุดที่พบ ${maxVersion}` : ''}
                             </span>
                             {viewerRole && <button type="button" onClick={exportExcel} disabled={shown.length === 0} style={{ ...selectStyle, marginLeft: 'auto', cursor: 'pointer', color: '#059669', borderColor: '#A7F3D0' }}>
                                 <i className="ph-bold ph-file-xls"></i> Export Excel
@@ -310,13 +309,11 @@ export default function UsageDashboard() {
                                                     : '-'}
                                             </td>
                                             <td style={td}>
-                                                {isPublic ? (
-                                                    r.versionStatus === 'outdated'
-                                                        ? <span style={{ background: '#FEF3C7', color: '#D97706', padding: '2px 10px', borderRadius: '20px', fontWeight: 600 }}>ไม่ล่าสุด</span>
-                                                        : r.versionStatus === 'latest' ? <span style={{ color: '#059669', fontWeight: 600 }}>ล่าสุด</span> : '-'
-                                                ) : r.appVersion ? (
-                                                    <span style={outdated(r.appVersion) ? { background: '#FEF3C7', color: '#D97706', padding: '2px 10px', borderRadius: '20px', fontWeight: 600 } : undefined}
-                                                        title={outdated(r.appVersion) ? 'เวอร์ชันเก่ากว่าล่าสุดที่พบ' : undefined}>
+                                                {r.appVersion ? (
+                                                    <span style={outdated(r.appVersion)
+                                                            ? { background: '#FEF3C7', color: '#D97706', padding: '2px 10px', borderRadius: '20px', fontWeight: 600 }
+                                                            : { color: '#059669', fontWeight: 600 }}
+                                                        title={outdated(r.appVersion) ? `เก่ากว่าเวอร์ชันล่าสุดที่พบ (${maxVersion})` : 'เวอร์ชันล่าสุดที่พบ'}>
                                                         {r.appVersion}
                                                     </span>
                                                 ) : '-'}

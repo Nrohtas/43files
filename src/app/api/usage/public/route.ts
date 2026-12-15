@@ -3,10 +3,10 @@ import { RowDataPacket } from 'mysql2';
 import { pool } from '@/lib/db';
 import { ensureUsageTable } from '@/lib/plkgapUsage';
 import { affTagOf } from '@/utils/affiliation';
-import { bangkokDate, cmpVersion, maxVersionOf, statusOf } from '@/lib/usageStatus';
+import { bangkokDate, statusOf } from '@/lib/usageStatus';
 
 // สถานะการใช้งาน PlkGap แบบสาธารณะ (ไม่ต้องล็อกอิน)
-// ส่งเฉพาะฟิลด์ที่ระบุไว้ข้างล่างเท่านั้น: ไม่มีเวลาละเอียด, เลขเวอร์ชัน, os, จำนวน ping, วันที่เริ่มใช้
+// ส่งเฉพาะฟิลด์ที่ระบุไว้ข้างล่างเท่านั้น: ไม่มีเวลาละเอียด, os, จำนวน ping, วันที่เริ่มใช้
 // ข้อมูลเต็มอยู่ที่ /api/usage/summary (เฉพาะ admin/executive)
 
 export const dynamic = 'force-dynamic';
@@ -38,7 +38,6 @@ export async function GET() {
     try {
         await ensureUsageTable();
         const [rows] = await pool.query<RowDataPacket[]>(sql);
-        const maxVersion = maxVersionOf(rows.map(r => r.app_version));
         const units = rows.map((r) => ({
             code: r.hospcode,
             name: r.hospname,
@@ -50,9 +49,7 @@ export async function GET() {
             status: statusOf(r.last_active_at, now),
             lastActiveDate: bangkokDate(r.last_active_at),
             lastImportDate: bangkokDate(r.last_import_at),
-            versionStatus: r.app_version && maxVersion
-                ? (cmpVersion(r.app_version, maxVersion) < 0 ? 'outdated' : 'latest')
-                : null,
+            appVersion: r.app_version ?? null,
         }));
         const body = { viewerRole: 'public', units };
         cache = { at: now, body };
