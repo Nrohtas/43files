@@ -36,7 +36,7 @@ const STATUS_META: Record<Status, { label: string; color: string; bg: string }> 
     active: { label: 'ใช้งานวันนี้', color: '#2563EB', bg: '#EFF6FF' },
     idle: { label: 'ใช้งานภายใน 7 วัน', color: '#F59E0B', bg: '#FEF3C7' },
     inactive: { label: 'ไม่ได้ใช้ > 7 วัน', color: '#F87171', bg: '#FEF2F2' },
-    never: { label: 'ยังไม่เคยเชื่อมต่อ', color: '#94A3B8', bg: '#F1F5F9' },
+    never: { label: 'ไม่เคยเชื่อมต่อ', color: '#94A3B8', bg: '#F1F5F9' },
 };
 
 function relative(iso: string | null | undefined, now: number): string {
@@ -301,7 +301,7 @@ export default function UsageDashboard() {
                                             <td style={td}>
                                                 {r.lastActiveAt ? <>{relative(r.lastActiveAt, now)}<div style={{ color: '#94A3B8', fontSize: '12px' }}>{fmtDate(r.lastActiveAt)}</div></>
                                                     : r.lastActiveDate ? <>{relativeDay(r.lastActiveDate, now)}<div style={{ color: '#94A3B8', fontSize: '12px' }}>{fmtDay(r.lastActiveDate)}</div></>
-                                                    : <span style={{ color: '#94A3B8' }}>ยังไม่เคยเชื่อมต่อ</span>}
+                                                    : <span style={{ color: '#94A3B8' }}>ไม่เคยเชื่อมต่อ</span>}
                                             </td>
                                             <td style={td}>
                                                 {r.lastImportAt ? <>{relative(r.lastImportAt, now)}<div style={{ color: '#94A3B8', fontSize: '12px' }}>{fmtDate(r.lastImportAt)}</div></>
