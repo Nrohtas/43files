@@ -249,21 +249,19 @@ export default function UsageDashboard() {
                     ) : error ? (
                         <div style={{ textAlign: 'center', padding: '40px', color: '#F87171' }}>{error}</div>
                     ) : (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '12px' }}>
                             {(Object.keys(STATUS_META) as Status[]).map(s => {
                                 const on = statusFilter.includes(s);
                                 return (
                                     <button key={s} type="button" role="checkbox" aria-checked={on} onClick={() => toggleStatus(s)}
                                         style={{
-                                            display: 'flex', flexDirection: 'column', gap: '8px',
-                                            textAlign: 'left', cursor: 'pointer', padding: '14px 16px', borderRadius: '12px',
+                                            display: 'flex', alignItems: 'center', flexWrap: 'wrap', columnGap: '12px', rowGap: '6px',
+                                            textAlign: 'left', cursor: 'pointer', padding: '10px 16px', borderRadius: '12px',
                                             background: STATUS_META[s].bg, border: on ? `2px solid ${STATUS_META[s].color}` : '2px solid transparent'
                                         }}>
-                                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 500, color: '#475569' }}>
-                                            <i className={on ? 'ph-fill ph-check-square' : 'ph ph-square'} style={{ fontSize: '18px', color: on ? STATUS_META[s].color : '#94A3B8' }}></i>
-                                            {STATUS_META[s].label}
-                                        </span>
+                                        <i className={on ? 'ph-fill ph-check-square' : 'ph ph-square'} style={{ fontSize: '18px', color: on ? STATUS_META[s].color : '#94A3B8' }}></i>
                                         <span style={{ fontSize: '32px', fontWeight: 700, lineHeight: 1, color: STATUS_META[s].color }}>{counts[s]}</span>
+                                        <span style={{ flex: '1 1 100px', fontSize: '13px', fontWeight: 500, color: '#475569', lineHeight: 1.3 }}>{STATUS_META[s].label}</span>
                                     </button>
                                 );
                             })}
