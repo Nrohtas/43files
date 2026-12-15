@@ -201,6 +201,12 @@ export default function UsageDashboard() {
     // หัวตารางติดด้านบนกล่องตาราง (กล่องเลื่อนเองทั้งแนวตั้งและแนวนอน) จึงยังเห็นหัวข้อเมื่อเลื่อนดูหลายหน่วย
     const th: React.CSSProperties = { textAlign: 'left', padding: '12px 16px', color: '#64748B', fontWeight: 600, fontSize: '13px', whiteSpace: 'nowrap', position: 'sticky', top: 0, zIndex: 1, background: '#F8FAFC', boxShadow: 'inset 0 -1px 0 #E2E8F0' };
     const td: React.CSSProperties = { padding: '12px 16px', color: '#1E293B', fontSize: '14px' };
+    // ล็อกคอลัมน์สถานะ + หน่วยบริการไว้ทางซ้ายเมื่อเลื่อนตารางแนวนอน
+    const STATUS_COL_W = 64;
+    const lockStatus: React.CSSProperties = { position: 'sticky', left: 0, width: STATUS_COL_W, minWidth: STATUS_COL_W, maxWidth: STATUS_COL_W, boxSizing: 'border-box' };
+    const lockName: React.CSSProperties = { position: 'sticky', left: STATUS_COL_W, maxWidth: '45vw', boxShadow: 'inset -1px 0 0 #E2E8F0' };
+    const thLocked: React.CSSProperties = { zIndex: 3 };
+    const tdLocked: React.CSSProperties = { zIndex: 1, background: '#fff' };
     const selectStyle: React.CSSProperties = { padding: '8px 12px', border: '1px solid #E2E8F0', borderRadius: '10px', background: '#fff', color: '#1E293B', fontSize: '14px' };
 
     return (
@@ -296,8 +302,8 @@ export default function UsageDashboard() {
                             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
                                     <tr style={{ background: '#F8FAFC' }}>
-                                        <th style={th}>สถานะ</th>
-                                        <th style={th}>หน่วยบริการ</th>
+                                        <th style={{ ...th, ...lockStatus, ...thLocked, padding: '12px 14px' }}>สถานะ</th>
+                                        <th style={{ ...th, ...lockName, ...thLocked, boxShadow: 'inset -1px 0 0 #E2E8F0, inset 0 -1px 0 #E2E8F0' }}>หน่วยบริการ</th>
                                         <th style={th}>อำเภอ / สังกัด</th>
                                         <th style={th}>ใช้งานล่าสุด</th>
                                         <th style={th}>นำเข้าล่าสุด</th>
@@ -309,10 +315,10 @@ export default function UsageDashboard() {
                                 <tbody>
                                     {shown.map(r => (
                                         <tr key={r.code} style={{ borderBottom: '1px solid #F1F5F9' }}>
-                                            <td style={td}>
+                                            <td style={{ ...td, ...lockStatus, ...tdLocked, padding: '12px 16px' }}>
                                                 <span title={STATUS_META[r.status].label} style={{ display: 'inline-block', width: 10, height: 10, borderRadius: '50%', background: STATUS_META[r.status].color }}></span>
                                             </td>
-                                            <td style={td}>
+                                            <td style={{ ...td, ...lockName, ...tdLocked }}>
                                                 <span style={{ color: affColorOf(r.hostype) ?? undefined, fontWeight: affColorOf(r.hostype) ? 600 : undefined }}>{r.name}</span>
                                                 <div style={{ color: '#94A3B8', fontSize: '12px' }}>{r.code}</div>
                                             </td>
