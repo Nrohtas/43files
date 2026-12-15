@@ -33,7 +33,7 @@ const ROLE_LABEL: Record<Exclude<ViewerRole, 'public'>, string> = { admin: 'ผ�
 type Status = UsageStatus;
 
 const STATUS_META: Record<Status, { label: string; color: string; bg: string }> = {
-    active: { label: 'ใช้งานวันนี้', color: '#10B981', bg: '#ECFDF5' },
+    active: { label: 'ใช้งานวันนี้', color: '#2563EB', bg: '#EFF6FF' },
     idle: { label: 'ใช้งานภายใน 7 วัน', color: '#F59E0B', bg: '#FEF3C7' },
     inactive: { label: 'ไม่ได้ใช้ > 7 วัน', color: '#F87171', bg: '#FEF2F2' },
     never: { label: 'ยังไม่เคยเชื่อมต่อ', color: '#94A3B8', bg: '#F1F5F9' },
@@ -312,7 +312,7 @@ export default function UsageDashboard() {
                                                 {r.appVersion ? (
                                                     <span style={outdated(r.appVersion)
                                                             ? { background: '#FEF3C7', color: '#D97706', padding: '2px 10px', borderRadius: '20px', fontWeight: 600 }
-                                                            : { color: '#059669', fontWeight: 600 }}
+                                                            : { color: '#2563EB', fontWeight: 600 }}
                                                         title={outdated(r.appVersion) ? `เก่ากว่าเวอร์ชันล่าสุดที่พบ (${displayVersion(maxVersion)})` : 'เวอร์ชันล่าสุดที่พบ'}>
                                                         {displayVersion(r.appVersion)}
                                                     </span>
