@@ -270,7 +270,7 @@ export default function UsageDashboard() {
 
                     <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', fontSize: '12px', color: '#64748B' }}>
                         <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
-                            <span>สีชื่อหน่วยตามสังกัด:</span>
+                            <span>สังกัด:</span>
                             <span><span style={{ color: AFF_GREEN, fontWeight: 600 }}>●</span> สธ.</span>
                             <span><span style={{ color: AFF_PURPLE, fontWeight: 600 }}>●</span> อปท.</span>
                             <span><span style={{ color: '#1E293B' }}>●</span> สังกัดอื่น ๆ</span>
