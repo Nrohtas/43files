@@ -318,9 +318,7 @@ export default function UsageDashboard() {
                                             </td>
                                             <td style={td}>
                                                 {r.appVersion ? (
-                                                    <span style={outdated(r.appVersion)
-                                                            ? { background: '#FEF3C7', color: '#D97706', padding: '2px 10px', borderRadius: '20px', fontWeight: 600 }
-                                                            : { color: '#2563EB', fontWeight: 600 }}
+                                                    <span style={{ color: outdated(r.appVersion) ? '#D97706' : '#2563EB', fontWeight: 600 }}
                                                         title={outdated(r.appVersion) ? `เก่ากว่า${refLabel} (${displayVersion(refVersion)})` : refLabel}>
                                                         {displayVersion(r.appVersion)}
                                                     </span>
