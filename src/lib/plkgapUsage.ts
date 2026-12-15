@@ -87,9 +87,60 @@ export function markAccepted(hospcode: string, nowMs: number = Date.now()) {
     lastMap().set(hospcode, nowMs);
 }
 
-export async function hospitalExists(hospcode: string): Promise<boolean> {
-    const [rows] = await pool.query<RowDataPacket[]>('SELECT 1 FROM hospital WHERE hospcode = ? LIMIT 1', [hospcode]);
-    return rows.length > 0;
+export const HOSPITAL_CACHE_TTL_MS = 10 * 60_000;
+
+export type HospcodeLoader = () => Promise<string[]>;
+
+async function loadHospcodesFromDb(): Promise<string[]> {
+    const [rows] = await pool.query<RowDataPacket[]>('SELECT hospcode FROM hospital');
+    return rows.map(r => String(r.hospcode));
+}
+
+interface HospitalCacheState {
+    set: Set<string> | null;
+    loadedAt: number;
+    inflight: Promise<Set<string>> | null;
+}
+
+const gh = globalThis as unknown as { __plkgapHospitalCache?: HospitalCacheState };
+
+function hospitalCache(): HospitalCacheState {
+    if (!gh.__plkgapHospitalCache) gh.__plkgapHospitalCache = { set: null, loadedAt: 0, inflight: null };
+    return gh.__plkgapHospitalCache;
+}
+
+/** ล้างแคช (ใช้ในการทดสอบ) */
+export function resetHospitalCache() {
+    gh.__plkgapHospitalCache = undefined;
+}
+
+/**
+ * ตรวจว่ามี hospcode ในตาราง hospital หรือไม่ โดยใช้ Set ในหน่วยความจำ
+ * โหลดด้วยคำสั่งเดียวและรีเฟรชเมื่อเก่ากว่า HOSPITAL_CACHE_TTL_MS;
+ * รีเฟรชล้มเหลวจะใช้ชุดเดิมต่อ, โหลดครั้งแรกล้มเหลวจะ throw
+ */
+export async function hospitalExists(
+    hospcode: string,
+    loader: HospcodeLoader = loadHospcodesFromDb,
+    nowMs: number = Date.now(),
+): Promise<boolean> {
+    const c = hospitalCache();
+    if (c.set && nowMs - c.loadedAt < HOSPITAL_CACHE_TTL_MS) return c.set.has(hospcode);
+    if (!c.inflight) {
+        const p: Promise<Set<string>> = loader().then(codes => {
+            const set = new Set(codes);
+            c.set = set;
+            c.loadedAt = nowMs;
+            return set;
+        }).catch(err => {
+            if (c.set) { c.loadedAt = nowMs; return c.set; } // รีเฟรชล้มเหลว: ใช้ชุดเดิมต่อ และเลื่อนรอบถัดไปเพื่อไม่ยิง DB ซ้ำทุกคำขอ
+            throw err;
+        }).finally(() => {
+            if (c.inflight === p) c.inflight = null;
+        });
+        c.inflight = p;
+    }
+    return (await c.inflight).has(hospcode);
 }
 
 export async function upsertUsage(p: PingData, now: Date = new Date()): Promise<void> {
