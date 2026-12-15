@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import * as XLSX from 'xlsx';
 import { affColorOf, AFF_GREEN, AFF_PURPLE } from '@/utils/affiliation';
 import { shortHostypeName } from '@/utils/hospName';
@@ -191,7 +192,7 @@ export default function UsageDashboard() {
             } : {}),
         }));
         const ws = XLSX.utils.json_to_sheet(data);
-        ws['!cols'] = [{ wch: 10 }, { wch: 35 }, { wch: 18 }, { wch: 25 }, { wch: 22 }, { wch: 20 }, { wch: 20 }, { wch: 14 }, ...(isAdmin ? [{ wch: 14 }, { wch: 20 }] : [])];
+        ws['!cols'] = [{ wch: 10 }, { wch: 35 }, { wch: 18 }, { wch: 25 }, { wch: 22 }, { wch: 20 }, { wch: 20 }, { wch: 12 }, { wch: 14 }, ...(isAdmin ? [{ wch: 14 }, { wch: 20 }] : [])];
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, ws, 'PLK Gap');
         XLSX.writeFile(wb, `plkgap-usage-${new Date().toISOString().slice(0, 10)}.xlsx`);
@@ -203,51 +204,25 @@ export default function UsageDashboard() {
 
     return (
         <div className="main-content">
-            <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '30px 40px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
-                    <h2 style={{ fontSize: '22px', fontWeight: 700, color: '#1E293B', display: 'flex', alignItems: 'center', gap: '12px', margin: 0 }}>
-                        <i className="ph-fill ph-desktop" style={{ color: '#3B82F6', fontSize: '28px' }}></i>
-                        การใช้งาน PLK Gap
-                        {viewerRole && !isPublic && (
-                            <span style={{ fontSize: '12px', fontWeight: 600, padding: '3px 12px', borderRadius: '20px', background: isAdmin ? '#EEF2FF' : '#F1F5F9', color: isAdmin ? '#6366F1' : '#64748B' }}>
-                                {ROLE_LABEL[viewerRole as Exclude<ViewerRole, 'public'>]}
-                            </span>
-                        )}
-                    </h2>
-                    {viewerRole && !isPublic && (
-                        <Link href="/admin" style={{ color: '#64748B', fontSize: '14px', textDecoration: 'none' }}>
-                            <i className="ph-bold ph-arrow-left"></i> กลับหน้าผู้ดูแล
-                        </Link>
-                    )}
-                </div>
-
-                {loading ? (
-                    <div style={{ textAlign: 'center', padding: '60px', color: '#94A3B8' }}>
-                        <i className="ph-duotone ph-spinner-gap ph-spin" style={{ fontSize: '40px' }}></i>
-                    </div>
-                ) : error ? (
-                    <div style={{ textAlign: 'center', padding: '60px', color: '#F87171' }}>{error}</div>
-                ) : (
-                    <>
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '8px', marginBottom: '16px' }}>
-                            {(Object.keys(STATUS_META) as Status[]).map(s => {
-                                const on = statusFilter.includes(s);
-                                return (
-                                <button key={s} type="button" role="checkbox" aria-checked={on} onClick={() => toggleStatus(s)}
-                                    style={{
-                                        display: 'flex', alignItems: 'center', gap: '10px',
-                                        textAlign: 'left', cursor: 'pointer', padding: '10px 14px', borderRadius: '12px',
-                                        background: STATUS_META[s].bg, border: on ? `2px solid ${STATUS_META[s].color}` : '2px solid transparent'
-                                    }}>
-                                    <i className={on ? 'ph-fill ph-check-square' : 'ph ph-square'} style={{ fontSize: '20px', color: on ? STATUS_META[s].color : '#94A3B8' }}></i>
-                                    <div style={{ fontSize: '24px', fontWeight: 700, lineHeight: 1, color: STATUS_META[s].color }}>{counts[s]}</div>
-                                    <div style={{ fontSize: '13px', color: '#475569', lineHeight: 1.3 }}>{STATUS_META[s].label}</div>
+            <div className="dashboard-content">
+                <div className="province-summary-card" style={{ marginBottom: '24px' }}>
+                    <div className="province-summary-header" style={{ flexWrap: 'wrap', gap: '12px' }}>
+                        <h2 style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: 0 }}>
+                            <Image src="/plkgap_logo.png" alt="PLK Gap" width={32} height={32} style={{ objectFit: 'contain', borderRadius: '6px' }} />
+                            การใช้งาน PLK Gap
+                            {viewerRole && !isPublic && (
+                                <span style={{ fontSize: '12px', fontWeight: 600, padding: '3px 12px', borderRadius: '20px', background: isAdmin ? '#EEF2FF' : '#F1F5F9', color: isAdmin ? '#6366F1' : '#64748B' }}>
+                                    {ROLE_LABEL[viewerRole as Exclude<ViewerRole, 'public'>]}
+                                </span>
+                            )}
+                        </h2>
+                        <div className="dashboard-filters" style={{ flexWrap: 'wrap' }}>
+                            {(statusFilter.length > 0 || district || hostype) && (
+                                <button type="button" onClick={() => { setStatusFilter([]); setDistrict(''); setHostype(''); }}
+                                    style={{ background: 'none', border: 'none', color: '#7C3AED', fontSize: '13px', cursor: 'pointer', padding: 0 }}>
+                                    <i className="ph-bold ph-x"></i> ล้างตัวกรอง
                                 </button>
-                                );
-                            })}
-                        </div>
-
-                        <div style={{ display: 'flex', gap: '12px', marginBottom: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
+                            )}
                             <select value={district} onChange={e => setDistrict(e.target.value)} style={selectStyle} aria-label="อำเภอ">
                                 <option value="">ทุกอำเภอ</option>
                                 {districts.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
@@ -256,28 +231,69 @@ export default function UsageDashboard() {
                                 <option value="">ทุกสังกัด</option>
                                 {hostypes.map(h => <option key={h} value={h}>{h}</option>)}
                             </select>
-                            {(statusFilter.length > 0 || district || hostype) && (
-                                <button type="button" onClick={() => { setStatusFilter([]); setDistrict(''); setHostype(''); }}
-                                    style={{ background: 'none', border: 'none', color: '#3B82F6', fontSize: '13px', cursor: 'pointer', padding: 0 }}>
-                                    <i className="ph-bold ph-x"></i> ล้างตัวกรอง
-                                </button>
-                            )}
-                            <span style={{ color: '#94A3B8', fontSize: '13px' }}>
-                                แสดง {shown.length} จาก {rows.length} หน่วย{refVersion ? ` · ${refLabel} ${displayVersion(refVersion)}${releaseDay ? ` (ออก ${fmtDay(releaseDay)})` : ''}` : ''}
-                            </span>
-                            {viewerRole && <button type="button" onClick={exportExcel} disabled={shown.length === 0} style={{ ...selectStyle, marginLeft: 'auto', cursor: 'pointer', color: '#059669', borderColor: '#A7F3D0' }}>
+                            {viewerRole && <button type="button" onClick={exportExcel} disabled={loading || shown.length === 0} style={{ ...selectStyle, cursor: 'pointer', color: '#059669', borderColor: '#A7F3D0', fontWeight: 600 }}>
                                 <i className="ph-bold ph-file-xls"></i> Export Excel
                             </button>}
+                            {viewerRole && !isPublic && (
+                                <Link href="/admin" style={{ color: '#64748B', fontSize: '14px', textDecoration: 'none' }}>
+                                    <i className="ph-bold ph-arrow-left"></i> กลับหน้าผู้ดูแล
+                                </Link>
+                            )}
                         </div>
+                    </div>
 
-                        <div style={{ display: 'flex', gap: '16px', marginBottom: '8px', fontSize: '12px', color: '#64748B', flexWrap: 'wrap' }}>
+                    {loading ? (
+                        <div style={{ textAlign: 'center', padding: '40px', color: '#94A3B8' }}>
+                            <i className="ph-duotone ph-spinner-gap ph-spin" style={{ fontSize: '40px' }}></i>
+                        </div>
+                    ) : error ? (
+                        <div style={{ textAlign: 'center', padding: '40px', color: '#F87171' }}>{error}</div>
+                    ) : (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+                            {(Object.keys(STATUS_META) as Status[]).map(s => {
+                                const on = statusFilter.includes(s);
+                                return (
+                                    <button key={s} type="button" role="checkbox" aria-checked={on} onClick={() => toggleStatus(s)}
+                                        style={{
+                                            display: 'flex', flexDirection: 'column', gap: '8px',
+                                            textAlign: 'left', cursor: 'pointer', padding: '14px 16px', borderRadius: '12px',
+                                            background: STATUS_META[s].bg, border: on ? `2px solid ${STATUS_META[s].color}` : '2px solid transparent'
+                                        }}>
+                                        <span style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 500, color: '#475569' }}>
+                                            <i className={on ? 'ph-fill ph-check-square' : 'ph ph-square'} style={{ fontSize: '18px', color: on ? STATUS_META[s].color : '#94A3B8' }}></i>
+                                            {STATUS_META[s].label}
+                                        </span>
+                                        <span style={{ fontSize: '32px', fontWeight: 700, lineHeight: 1, color: STATUS_META[s].color }}>{counts[s]}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', fontSize: '12px', color: '#64748B' }}>
+                        <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
                             <span>สีชื่อหน่วยตามสังกัด:</span>
                             <span><span style={{ color: AFF_GREEN, fontWeight: 600 }}>●</span> สธ.</span>
                             <span><span style={{ color: AFF_PURPLE, fontWeight: 600 }}>●</span> อปท.</span>
                             <span><span style={{ color: '#1E293B' }}>●</span> สังกัดอื่น ๆ</span>
                         </div>
+                        {!loading && !error && (
+                            <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center' }}>
+                                {refVersion && (
+                                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#2563EB', fontWeight: 600 }}>
+                                        <i className="ph-fill ph-seal-check" style={{ fontSize: '14px' }}></i>
+                                        {refLabel} {displayVersion(refVersion)}{releaseDay ? ` (ออก ${fmtDay(releaseDay)})` : ''}
+                                    </span>
+                                )}
+                                <span>แสดง {shown.length} จาก {rows.length} หน่วย</span>
+                            </div>
+                        )}
+                    </div>
+                </div>
 
-                        <div style={{ background: '#fff', borderRadius: '16px', border: '1px solid #F1F5F9', overflow: 'auto' }}>
+                {!loading && !error && (
+                    <>
+                        <div style={{ background: '#fff', borderRadius: '12px', boxShadow: 'var(--shadow-card)', overflow: 'auto' }}>
                             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                                 <thead>
                                     <tr style={{ background: '#F8FAFC' }}>
