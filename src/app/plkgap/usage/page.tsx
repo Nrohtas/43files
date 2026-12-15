@@ -4,8 +4,8 @@ import NavBar from '@/components/NavBar';
 import Header from '@/components/Header';
 
 export const metadata: Metadata = {
-    title: "การใช้งาน PlkGap - 43 Files",
-    description: "สถานะการใช้งานโปรแกรม PlkGap ของหน่วยบริการ",
+    title: "การใช้งาน PLK Gap - 43 Files",
+    description: "สถานะการใช้งาน PLK Gap ของหน่วยบริการ",
 };
 
 export default function UsagePage() {

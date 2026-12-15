@@ -1,6 +1,6 @@
-# การติดตามการใช้งาน PlkGap
+# การติดตามการใช้งาน PLK Gap
 
-หน้า `/plkgap/usage` (เมนู PLK Gap; `/admin/usage` เดิม redirect มาที่นี่) แสดงว่าแต่ละหน่วยบริการเปิดใช้โปรแกรม PlkGap (เดสก์ท็อป) ครั้งล่าสุดเมื่อใด
+หน้า `/plkgap/usage` (เมนู PLK Gap; `/admin/usage` เดิม redirect มาที่นี่) แสดงว่าแต่ละหน่วยบริการเปิดใช้โปรแกรม PLK Gap (เดสก์ท็อป) ครั้งล่าสุดเมื่อใด
 
 ## ข้อมูลที่รับ
 
@@ -53,7 +53,7 @@ Upsert ด้วย `ON DUPLICATE KEY UPDATE`: `first_seen_at` คงเดิ�
 | `code`, `name`, `amp_code`, `amp_name`, `hostype`, `hostype_name`, `tag` | ข้อมูลหน่วยบริการ |
 | `status` | `active` (ใช้วันนี้ ตามวันที่ไทย) / `idle` (1-7 วันก่อน) / `inactive` (> 7 วัน) / `never` คำนวณที่เซิร์ฟเวอร์ (`src/lib/usageStatus.ts`) |
 | `lastActiveDate`, `lastImportDate` | วันที่ตามเวลาไทย `YYYY-MM-DD` ไม่มีเวลา |
-| `appVersion` | เลขเวอร์ชันที่ PlkGap ส่งมา (เช่น `2026.1211.0`) หรือ `null` — หน้าเว็บแสดงแบบเดียวกับบนแอป (`20261211`) ด้วย `displayVersion()` และเทียบกับเวอร์ชันสูงสุดที่พบเพื่อแสดงว่าล่าสุด/เก่า |
+| `appVersion` | เลขเวอร์ชันที่ PLK Gap ส่งมา (เช่น `2026.1211.0`) หรือ `null` — หน้าเว็บแสดงแบบเดียวกับบนแอป (`20261211`) ด้วย `displayVersion()` และเทียบกับเวอร์ชันสูงสุดที่พบเพื่อแสดงว่าล่าสุด/เก่า |
 
 ไม่ส่ง: เวลาละเอียด, `os`, `ping_count`, `first_seen_at` (ทดสอบด้วย `npx tsx scripts/test-usage-public.mts`)
 

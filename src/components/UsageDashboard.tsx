@@ -185,7 +185,7 @@ export default function UsageDashboard() {
         const ws = XLSX.utils.json_to_sheet(data);
         ws['!cols'] = [{ wch: 10 }, { wch: 35 }, { wch: 18 }, { wch: 25 }, { wch: 22 }, { wch: 20 }, { wch: 20 }, { wch: 14 }, ...(isAdmin ? [{ wch: 14 }, { wch: 20 }] : [])];
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'PlkGap');
+        XLSX.utils.book_append_sheet(wb, ws, 'PLK Gap');
         XLSX.writeFile(wb, `plkgap-usage-${new Date().toISOString().slice(0, 10)}.xlsx`);
     };
 
@@ -199,7 +199,7 @@ export default function UsageDashboard() {
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
                     <h2 style={{ fontSize: '22px', fontWeight: 700, color: '#1E293B', display: 'flex', alignItems: 'center', gap: '12px', margin: 0 }}>
                         <i className="ph-fill ph-desktop" style={{ color: '#3B82F6', fontSize: '28px' }}></i>
-                        การใช้งานโปรแกรม PlkGap
+                        การใช้งาน PLK Gap
                         {viewerRole && !isPublic && (
                             <span style={{ fontSize: '12px', fontWeight: 600, padding: '3px 12px', borderRadius: '20px', background: isAdmin ? '#EEF2FF' : '#F1F5F9', color: isAdmin ? '#6366F1' : '#64748B' }}>
                                 {ROLE_LABEL[viewerRole as Exclude<ViewerRole, 'public'>]}
