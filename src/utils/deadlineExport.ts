@@ -190,7 +190,7 @@ export function exportDeadlineExcel(d: DeadlineStatus, scopeLabel: string) {
         ws3 = XLSX.utils.aoa_to_sheet([
             [`หน่วยบริการที่ส่ง 43 แฟ้มช้า ข้อมูลเดือน ${d.dataMonthLabel} (${scopeLabel})`],
             [`กำหนดส่งภายใน ${d.deadlineLabel} · ส่งช้า ${lateUnits.length} แห่ง`],
-            [`เกณฑ์: HDC จังหวัดใช้เวลาประมวลผลหลังหน่วยส่ง จึงนับว่าตรงเวลาถ้า HDC พบข้อมูลภายใน ${d.judgeLabel ?? 'วันที่ 20'} — "ช้าอย่างน้อย" นับจากวันนั้น`],
+            [`เกณฑ์: HDC จังหวัดใช้เวลาประมวลผลหลังหน่วยส่ง จึงนับว่าตรงเวลาถ้า HDC พบข้อมูลภายใน ${d.judgeLabel ?? 'วันที่ 23'} — "ช้าอย่างน้อย" นับจากวันนั้น`],
             [], lateHeader, ...lateRows,
         ]);
         ws3['!cols'] = [{ wch: 7 }, { wch: 16 }, { wch: 15 }, { wch: 38 }, { wch: 10 }, { wch: 26 }, { wch: 18 }];

@@ -80,7 +80,7 @@ export async function GET(request: Request) {
             }
         } catch { tracked = false; }
 
-        // เลยวันตัดสิน (วันที่ 20) แล้วยังไม่พบข้อมูล = ยังไม่ส่ง
+        // เลยวันตัดสิน (วันที่ 23) แล้วยังไม่พบข้อมูล = ยังไม่ส่ง
         const pastJudge = info.today > info.judgeDate;
         const units = rows.map(h => {
             const code = String(h.hospcode);

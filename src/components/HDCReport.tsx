@@ -8,6 +8,7 @@ import NavBar from '@/components/NavBar';
 import CustomSelect from '@/components/CustomSelect';
 import Footer from './Footer';
 import DeadlineAlert from './DeadlineAlert';
+import { JUDGE_DAY } from '@/utils/deadline';
 import { authenticatedFetch } from '@/utils/apiClient';
 import * as XLSX from 'xlsx';
 
@@ -532,7 +533,7 @@ export default function HDCReport() {
                             <i className="ph-bold ph-arrow-square-out" style={{ fontSize: '12px' }}></i>
                         </a>
                         {/* คำอธิบายไอคอน */}
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }} title="ตัดสินจากวันที่ HDC ประมวลผลพบข้อมูล: ภายในวันที่ 20 ของเดือนถัดไป = ตรงเวลา">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }} title={`ตัดสินจากวันที่ HDC ประมวลผลพบข้อมูล: ภายในวันที่ ${JUDGE_DAY} ของเดือนถัดไป = ตรงเวลา`}>
                             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                                 <i className="ph-fill ph-check-circle" style={{ color: '#10B981', fontSize: '14px' }}></i>ส่งแล้ว
                             </span>
