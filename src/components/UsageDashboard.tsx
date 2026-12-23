@@ -87,8 +87,8 @@ export default function UsageDashboard() {
     const [error, setError] = useState('');
     const [district, setDistrict] = useState('');
     const [hostype, setHostype] = useState('');
-    // เลือกได้หลายสถานะ (ไม่เลือกเลย = แสดงทุกสถานะ)
-    const [statusFilter, setStatusFilter] = useState<Status[]>([]);
+    // เลือกได้หลายสถานะ (ไม่เลือกเลย = แสดงทุกสถานะ) ค่าเริ่มต้นกรองเฉพาะ "ใช้งานวันนี้"
+    const [statusFilter, setStatusFilter] = useState<Status[]>(['active']);
     const toggleStatus = (s: Status) =>
         setStatusFilter(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
     const [now] = useState(() => Date.now());
