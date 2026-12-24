@@ -92,6 +92,8 @@ export default function UsageDashboard() {
     const toggleStatus = (s: Status) =>
         setStatusFilter(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
     const [now] = useState(() => Date.now());
+    // ฐานการคิด % บนการ์ด: หน่วยทั้งหมด หรือเฉพาะหน่วยที่เคยเชื่อมต่อแล้ว
+    const [pctBase, setPctBase] = useState<'all' | 'used'>('all');
 
     useEffect(() => {
         // ผู้ดูแล/ผู้บริหารที่ล็อกอินแล้วได้ข้อมูลเต็ม คนอื่น (หรือ token หมดอายุ) ได้มุมมองสาธารณะ
@@ -138,6 +140,11 @@ export default function UsageDashboard() {
         inScope.forEach(r => { c[r.status]++; });
         return c;
     }, [inScope]);
+    const usedCount = counts.active + counts.idle + counts.inactive;  // เคยเชื่อมต่อแล้ว
+    const recentCount = counts.active + counts.idle;                   // ใช้ภายใน 7 วัน
+    const pct = (n: number, d: number) => d ? `${(n * 100 / d).toFixed(1)}%` : '–';
+    const cardPct = (s: Status) =>
+        pctBase === 'all' ? pct(counts[s], inScope.length) : s === 'never' ? '–' : pct(counts[s], usedCount);
 
     const districts = useMemo(() => {
         const m = new Map<string, string>();
@@ -255,7 +262,20 @@ export default function UsageDashboard() {
                         </div>
                     ) : error ? (
                         <div style={{ textAlign: 'center', padding: '40px', color: '#F87171' }}>{error}</div>
-                    ) : (
+                    ) : (<>
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '8px', marginBottom: '10px', fontSize: '13px', color: '#64748B' }}>
+                            <span>คิด % จาก:</span>
+                            <div role="radiogroup" aria-label="ฐานการคิด %" style={{ display: 'inline-flex', border: '1px solid #E2E8F0', borderRadius: '10px', overflow: 'hidden' }}>
+                                {([['all', 'หน่วยทั้งหมด'], ['used', 'เฉพาะที่เคยใช้']] as const).map(([v, label]) => (
+                                    <button key={v} type="button" role="radio" aria-checked={pctBase === v} onClick={() => setPctBase(v)}
+                                        style={{
+                                            padding: '5px 12px', border: 'none', cursor: 'pointer', fontSize: '13px',
+                                            background: pctBase === v ? '#2563EB' : '#fff', color: pctBase === v ? '#fff' : '#475569',
+                                            fontWeight: pctBase === v ? 600 : 500
+                                        }}>{label}</button>
+                                ))}
+                            </div>
+                        </div>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '12px' }}>
                             {(Object.keys(STATUS_META) as Status[]).map(s => {
                                 const on = statusFilter.includes(s);
@@ -271,14 +291,32 @@ export default function UsageDashboard() {
                                         <span style={{ flex: '1 1 100px', fontSize: '13px', fontWeight: 500, color: '#475569', lineHeight: 1.3 }}>
                                             {STATUS_META[s].label}{' '}
                                             <span style={{ whiteSpace: 'nowrap', fontSize: '14px', fontWeight: 700, color: STATUS_META[s].color }}>
-                                                ({inScope.length ? `${(counts[s] * 100 / inScope.length).toFixed(1)}%` : '–'})
+                                                ({cardPct(s)})
                                             </span>
                                         </span>
                                     </button>
                                 );
                             })}
                         </div>
-                    )}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px', marginTop: '12px' }}>
+                            {[
+                                { icon: 'ph-plugs-connected', color: '#0D9488', bg: '#F0FDFA', title: 'ความครอบคลุม', note: 'หน่วยที่เคยเชื่อมต่อ ÷ หน่วยทั้งหมด', n: usedCount, d: inScope.length },
+                                { icon: 'ph-arrows-clockwise', color: '#7C3AED', bg: '#F5F3FF', title: 'ยังใช้ต่อเนื่อง', note: 'ใช้ภายใน 7 วัน ÷ หน่วยที่เคยเชื่อมต่อ', n: recentCount, d: usedCount },
+                            ].map(k => (
+                                <div key={k.title} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 16px', borderRadius: '12px', background: k.bg }}>
+                                    <i className={`ph-duotone ${k.icon}`} style={{ fontSize: '28px', color: k.color }}></i>
+                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                        <div style={{ fontSize: '13px', fontWeight: 600, color: '#334155' }}>{k.title}</div>
+                                        <div style={{ fontSize: '12px', color: '#64748B' }}>{k.note}</div>
+                                    </div>
+                                    <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                                        <div style={{ fontSize: '24px', fontWeight: 700, lineHeight: 1.1, color: k.color }}>{pct(k.n, k.d)}</div>
+                                        <div style={{ fontSize: '12px', color: '#64748B' }}>{k.n}/{k.d} หน่วย</div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </>)}
 
                     <div style={{ marginTop: '16px', paddingTop: '12px', borderTop: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', fontSize: '12px', color: '#64748B' }}>
                         <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
