@@ -268,7 +268,12 @@ export default function UsageDashboard() {
                                         }}>
                                         <i className={on ? 'ph-fill ph-check-square' : 'ph ph-square'} style={{ fontSize: '18px', color: on ? STATUS_META[s].color : '#94A3B8' }}></i>
                                         <span style={{ fontSize: '32px', fontWeight: 700, lineHeight: 1, color: STATUS_META[s].color }}>{counts[s]}</span>
-                                        <span style={{ flex: '1 1 100px', fontSize: '13px', fontWeight: 500, color: '#475569', lineHeight: 1.3 }}>{STATUS_META[s].label}</span>
+                                        <span style={{ flex: '1 1 100px', fontSize: '13px', fontWeight: 500, color: '#475569', lineHeight: 1.3 }}>
+                                            {STATUS_META[s].label}{' '}
+                                            <span style={{ whiteSpace: 'nowrap', fontSize: '14px', fontWeight: 700, color: STATUS_META[s].color }}>
+                                                ({inScope.length ? `${(counts[s] * 100 / inScope.length).toFixed(1)}%` : '–'})
+                                            </span>
+                                        </span>
                                     </button>
                                 );
                             })}
