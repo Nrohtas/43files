@@ -698,11 +698,14 @@ export default function HDCReport() {
                                                         ) : !status ? (
                                                             <div style={{ color: '#94A3B8', fontSize: '20px', textAlign: 'center' }}>-</div>
                                                         ) : status.toUpperCase() === 'Y' && timing?.s === 'late' ? (
-                                                            <div
-                                                                className="status-icon late"
-                                                                title={`ส่งช้า: เข้า HDC ${thaiDate(timing.d)} (ช้าอย่างน้อย ${timing.late} วัน)`}
-                                                            >
-                                                                <i className="ph-fill ph-clock-clockwise"></i>
+                                                            <div title={`ส่งช้า: เข้า HDC ${thaiDate(timing.d)} (ช้าอย่างน้อย ${timing.late} วัน)`}>
+                                                                <div className="status-icon late">
+                                                                    <i className="ph-fill ph-clock-clockwise"></i>
+                                                                </div>
+                                                                {/* จำนวนวันที่ช้าแสดงใต้ไอคอน ให้เห็นได้โดยไม่ต้องชี้เมาส์ (และติดไปในภาพที่ cap) */}
+                                                                <div style={{ fontSize: '11px', fontWeight: 600, color: '#C2410C', marginTop: '2px', whiteSpace: 'nowrap', lineHeight: 1.2 }}>
+                                                                    ช้า {timing.late} วัน
+                                                                </div>
                                                             </div>
                                                         ) : status.toUpperCase() === 'Y' ? (
                                                             <div
