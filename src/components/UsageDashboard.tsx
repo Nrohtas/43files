@@ -143,8 +143,11 @@ export default function UsageDashboard() {
     const usedCount = counts.active + counts.idle + counts.inactive;  // เคยเชื่อมต่อแล้ว
     const recentCount = counts.active + counts.idle;                   // ใช้ภายใน 7 วัน
     const pct = (n: number, d: number) => d ? `${(n * 100 / d).toFixed(1)}%` : '–';
+    // "ไม่เคยเชื่อมต่อ" ไม่อยู่ในกลุ่มที่เคยใช้ จึงคิดจากหน่วยทั้งหมดเสมอ (โหมด used มีคำกำกับบนการ์ด)
     const cardPct = (s: Status) =>
-        pctBase === 'all' ? pct(counts[s], inScope.length) : s === 'never' ? '–' : pct(counts[s], usedCount);
+        pctBase === 'all' ? pct(counts[s], inScope.length)
+            : s === 'never' ? `${pct(counts[s], inScope.length)} ของทั้งหมด`
+            : pct(counts[s], usedCount);
 
     const districts = useMemo(() => {
         const m = new Map<string, string>();
